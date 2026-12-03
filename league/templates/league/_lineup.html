@@ -1,0 +1,21 @@
+<section class="card">
+  <header class="card-head"><h3>{{ team.name }}</h3><small>{{ lines|length }} players</small></header>
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead><tr><th class="left">Player</th><th>Pos</th><th>G</th><th>A</th><th>Rating</th></tr></thead>
+      <tbody>
+        {% for l in lines %}
+        <tr>
+          <td class="player"><strong>{{ l.player.name|default:l.player_name }}</strong>{% if l.motm %} <span class="star" title="Man of the match">★</span>{% endif %}{% if l.red_cards %} <span class="tag tag-bad">Red</span>{% endif %}</td>
+          <td class="muted">{{ l.position|default:"–"|capfirst }}</td>
+          <td>{{ l.goals }}</td>
+          <td>{{ l.assists }}</td>
+          <td><strong>{{ l.rating|floatformat:1|default:"–" }}</strong></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="empty">No players reported.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>

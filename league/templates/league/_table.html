@@ -1,0 +1,42 @@
+{% load league_extras %}
+<div class="table-scroll">
+  <table class="league-table{% if compact %} compact{% endif %}">
+    <thead>
+      <tr>
+        <th class="pos">#</th>
+        <th class="club-col">Club</th>
+        <th title="Played">P</th>
+        <th class="hide-sm" title="Won">W</th>
+        <th class="hide-sm" title="Drawn">D</th>
+        <th class="hide-sm" title="Lost">L</th>
+        {% if not compact %}<th class="hide-sm" title="Goals for">GF</th><th class="hide-sm" title="Goals against">GA</th>{% endif %}
+        <th title="Goal difference">GD</th>
+        <th class="pts" title="Points">Pts</th>
+        {% if not compact %}<th class="hide-sm form-col">Last 5</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr class="{% if row.position == 1 and row.played %}leader{% endif %}">
+        <td class="pos">{{ row.position }}</td>
+        <td class="club-col">
+          <a href="{% url 'league:club' season.number row.club.id %}">{% include "league/_badge.html" with club=row.club %}<span class="club-name">{{ row.club.name }}</span></a>
+          {% if row.deduction %}<span class="deduct" title="{{ row.deduction }} point(s) deducted">−{{ row.deduction }}</span>{% endif %}
+        </td>
+        <td>{{ row.played }}</td>
+        <td class="hide-sm">{{ row.won }}</td>
+        <td class="hide-sm">{{ row.drawn }}</td>
+        <td class="hide-sm">{{ row.lost }}</td>
+        {% if not compact %}<td class="hide-sm">{{ row.gf }}</td><td class="hide-sm">{{ row.ga }}</td>{% endif %}
+        <td>{{ row.gd|signed }}</td>
+        <td class="pts">{{ row.points }}</td>
+        {% if not compact %}
+        <td class="hide-sm form-col">{% for r in row.form %}<span class="pill pill-{{ r }}">{{ r }}</span>{% empty %}<span class="muted">–</span>{% endfor %}</td>
+        {% endif %}
+      </tr>
+      {% empty %}
+      <tr><td colspan="12" class="empty">No clubs in this season yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

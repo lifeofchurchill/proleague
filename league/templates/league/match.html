@@ -1,0 +1,40 @@
+{% extends "league/base.html" %}
+{% block title %}{{ fixture.home.name }} vs {{ fixture.away.name }} · {{ league_name }}{% endblock %}
+
+{% block content %}
+<section class="match-head">
+  <div class="wrap">
+    <div class="scoreboard">
+      <a class="side" href="{% url 'league:club' season.number fixture.home.id %}">{% include "league/_badge.html" with club=fixture.home big=True %}{{ fixture.home.name }}</a>
+      <div class="big">
+        {% if fixture.has_result %}{{ fixture.home_goals }}<i>–</i>{{ fixture.away_goals }}{% else %}{{ fixture.kickoff|date:"H:i" }}{% endif %}
+      </div>
+      <a class="side" href="{% url 'league:club' season.number fixture.away.id %}">{% include "league/_badge.html" with club=fixture.away big=True %}{{ fixture.away.name }}</a>
+    </div>
+    <div class="match-meta">
+      <span>{{ season.display_name }} · Round {{ fixture.round_number }} · {{ fixture.kickoff|date:"l j F, H:i" }} GMT</span>
+      {% if fixture.status == "forfeit" %}<span class="tag tag-warn">Forfeit – {{ fixture.forfeited_by.name }} lose</span>{% endif %}
+      {% if fixture.status == "postponed" %}<span class="tag">Postponed</span>{% endif %}
+      {% if fixture.status == "void" %}<span class="tag">Cancelled</span>{% endif %}
+      {% if under_review %}<span class="tag tag-bad">Under review</span>{% endif %}
+      {% if user.is_staff %}<a class="tag tag-good" href="{% url 'league:control_fixture' fixture.pk %}">Match tools</a>{% endif %}
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  {% if fixture.notes %}<p class="note">{{ fixture.notes|linebreaksbr }}</p>{% endif %}
+
+  {% if home_lines or away_lines %}
+  <div class="grid-2 section">
+    {% include "league/_lineup.html" with team=fixture.home lines=home_lines %}
+    {% include "league/_lineup.html" with team=fixture.away lines=away_lines %}
+  </div>
+  {% if fixture.status == "forfeit" %}<p class="muted" style="margin-bottom:40px">Player stats from this game don't count towards the season leaderboards.</p>{% endif %}
+  {% elif fixture.has_result %}
+  <p class="empty section">No player stats for this game (result entered by the league admin).</p>
+  {% else %}
+  <p class="empty section">Player ratings, goals and assists appear here after the game.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends "league/base.html" %}
+{% block title %}Control room · {{ league_name }}{% endblock %}
+{% block control_bar %}{% include "league/control/_bar.html" with tab="dash" %}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <h1>Match night</h1>
+    <p>{% if season %}{{ season.display_name }} · {{ played_count }} of {{ fixture_count }} played{% else %}No season yet{% endif %}</p>
+  </div>
+
+  {% if not season %}
+  <section class="card card-body section">
+    <h2>Start here</h2>
+    <ol>
+      <li><a href="{% url 'admin:league_club_add' %}">Add the clubs</a> (with their EA club IDs)</li>
+      <li><a href="{% url 'admin:league_season_add' %}">Create the season</a> (e.g. number 7, tick "is current")</li>
+      <li>Come back here to enter clubs, team sheets and draw the fixtures.</li>
+    </ol>
+  </section>
+  {% else %}
+
+  <div class="kpis section" style="padding-bottom: 18px">
+    <div class="kpi"><b>{{ entries|length }}</b><span>clubs</span></div>
+    <div class="kpi"><b>{{ player_count }}</b><span>registered players</span></div>
+    <div class="kpi"><b>{{ awaiting|length }}</b><span>games waiting for a result</span></div>
+    <div class="kpi"><b>{{ open_issues|length }}</b><span>integrity issues open</span></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="stack">
+      <section class="card">
+        <header class="card-head"><h2>Import results</h2></header>
+        <div class="card-body">
+          <p class="muted" style="margin-top:0">Pulls every finished game from EA, saves scores and player stats, and flags anyone not on a team sheet. Safe to press as often as you like.</p>
+          <form method="post">{% csrf_token %}
+            <input type="hidden" name="action" value="import_all">
+            <button class="btn btn-accent btn-big" type="submit">⟳ Import from EA now</button>
+          </form>
+          <p class="helptext">If EA blocks the server, run <code>python manage.py import_results</code> on your laptop, or open a game below and paste the EA data.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="card-head"><h2>Waiting for a result</h2><small>{{ awaiting|length }}</small></header>
+        <ul class="list-plain">
+          {% for f in awaiting %}
+          <li>
+            <span>{{ f.home.name }} <span class="muted">vs</span> {{ f.away.name }}<br><small>{{ f.kickoff|date:"D j M, H:i" }} · Round {{ f.round_number }}</small></span>
+            <a class="btn btn-sm" href="{% url 'league:control_fixture' f.pk %}">Match tools</a>
+          </li>
+          {% empty %}
+          <li class="muted">Nothing waiting. All played games have results.</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      {% if open_issues %}
+      <section class="card">
+        <header class="card-head"><h2>Unregistered players</h2><a class="more" href="{% url 'league:control_integrity' %}">Decide →</a></header>
+        <ul class="list-plain">
+          {% for issue in open_issues %}
+          <li><span><strong>{{ issue.player_name }}</strong> played for {{ issue.club.name }}<br><small>{{ issue.fixture.home.name }} vs {{ issue.fixture.away.name }} · {{ issue.detail }}</small></span></li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      <section class="card">
+        <header class="card-head"><h2>Coming up</h2></header>
+        <ul class="list-plain">
+          {% for f in upcoming %}
+          <li><span>{{ f.home.name }} <span class="muted">vs</span> {{ f.away.name }}</span><small>{{ f.kickoff|date:"D j M, H:i" }}</small></li>
+          {% empty %}
+          <li class="muted">No upcoming fixtures. <a href="{% url 'league:control_generate' %}">Draw the fixtures</a>.</li>
+          {% endfor %}
+          {% for f in postponed %}
+          <li><span>{{ f.home.name }} <span class="muted">vs</span> {{ f.away.name }} <span class="tag">Postponed</span></span><a class="btn btn-sm" href="{% url 'league:control_fixture' f.pk %}">Reschedule</a></li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <header class="card-head"><h2>Team sheets</h2><a class="more" href="{% url 'admin:league_seasonteam_add' %}?season={{ season.id }}">+ Enter a club</a></header>
+        <ul class="list-plain">
+          {% for e in entries %}
+          <li>
+            <span style="display:flex; gap:8px; align-items:center">{% include "league/_badge.html" with club=e.club %} {{ e.club.name }}
+              {% if not e.club.ea_club_id %}<span class="tag tag-bad">No EA ID</span>{% endif %}</span>
+            <span><small class="{% if e.n_players == 0 %}result-L{% endif %}">{{ e.n_players }} player{{ e.n_players|pluralize }}</small>
+              <a class="btn btn-sm" href="{% url 'admin:league_seasonteam_change' e.id %}">Edit sheet</a></span>
+          </li>
+          {% empty %}
+          <li class="muted">No clubs entered yet. Use "+ Enter a club" (pick the season and the club, then paste the PSNs).</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section class="card">
+        <header class="card-head"><h2>Recent imports</h2><a class="more" href="{% url 'admin:league_importlog_changelist' %}">All →</a></header>
+        <ul class="list-plain">
+          {% for log in logs %}
+          <li style="display:block"><span class="ok-dot{% if not log.ok %} bad{% endif %}"></span><strong>{{ log.created_at|date:"D j M, H:i" }}</strong> · {{ log.imported }} imported · {{ log.trigger }}
+            <pre class="log">{{ log.summary }}</pre></li>
+          {% empty %}
+          <li class="muted">No imports yet.</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section class="card">
+        <header class="card-head"><h2>End of season</h2></header>
+        <div class="card-body">
+          <p class="muted" style="margin-top:0">Archives {{ season.display_name }} (its table, results and stats stay on the site) and starts Season {{ season.number|add:1 }} with the same clubs.</p>
+          <form method="post" action="{% url 'league:control_new_season' %}">{% csrf_token %}
+            <label class="checkbox">{{ new_season_form.copy_players }} {{ new_season_form.copy_players.label }}</label>
+            <label class="checkbox">{{ new_season_form.confirm }} {{ new_season_form.confirm.label }}</label>
+            <button class="btn btn-danger" type="submit">Start the next season</button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+  {% endif %}
+  <div style="height:40px"></div>
+</div>
+{% endblock %}

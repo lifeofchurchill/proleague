@@ -1,0 +1,39 @@
+{% extends "league/base.html" %}
+{% block title %}Fixtures · {{ season.display_name }} · {{ league_name }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <h1>Fixtures &amp; results</h1>
+    <p>{{ season.display_name }} · Kick-offs in GMT</p>
+  </div>
+
+  <form class="filters" method="get">
+    <select class="input" name="club" onchange="this.form.submit()" style="max-width: 280px">
+      <option value="">All clubs</option>
+      {% for c in clubs %}
+      <option value="{{ c.id }}"{% if selected_club and selected_club.id == c.id %} selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+    <noscript><button class="btn btn-sm" type="submit">Filter</button></noscript>
+    {% if next_index is not None %}<a class="btn btn-sm" href="#next">Jump to next match day ↓</a>{% endif %}
+  </form>
+
+  <div class="stack section">
+    {% for day in days %}
+    <section class="card" {% if forloop.counter0 == next_index %}id="next"{% endif %}>
+      <header class="day-head{% if forloop.counter0 == next_index %} next{% endif %}">
+        <h3>{{ day.date|date:"l j F" }}</h3>
+        {% regroup day.fixtures by round_number as rounds %}
+        <small>Round{{ rounds|length|pluralize }} {% for r in rounds %}{{ r.grouper }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>
+      </header>
+      <div class="fx-list">
+        {% for f in day.fixtures %}{% include "league/_fixture.html" %}{% endfor %}
+      </div>
+    </section>
+    {% empty %}
+    <section class="card"><p class="empty">No fixtures yet. They appear here as soon as the draw is made.</p></section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

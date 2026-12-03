@@ -1,0 +1,194 @@
+{% extends "league/base.html" %}
+{% block title %}Match tools · {{ fixture.home.name }} vs {{ fixture.away.name }}{% endblock %}
+{% block control_bar %}{% include "league/control/_bar.html" with tab="" %}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <h1 style="font-size: clamp(28px, 5vw, 44px)">{{ fixture.home.name }} vs {{ fixture.away.name }}</h1>
+    <p>
+      Round {{ fixture.round_number }} · {{ fixture.kickoff|date:"l j F, H:i" }} GMT ·
+      <strong>{{ fixture.get_status_display }}</strong>
+      {% if fixture.has_result %} · {{ fixture.home_goals }}–{{ fixture.away_goals }}{% endif %}
+      {% if fixture.result_source %} · source: {{ fixture.get_result_source_display }}{% endif %}
+      {% if fixture.ea_match_id %} · EA match {{ fixture.ea_match_id }}{% endif %}
+      · <a href="{% url 'league:match' fixture.pk %}">Public page</a>
+      · <a href="{% url 'admin:league_fixture_change' fixture.pk %}">Edit in admin</a>
+    </p>
+  </div>
+
+  {% if candidates %}
+  <section class="card section" style="margin-bottom:18px">
+    <header class="card-head"><h2>Pick the right EA match</h2><small>newest first</small></header>
+    <ul class="list-plain">
+      {% for c in candidates %}
+      <li>
+        <span>
+          <strong>{{ fixture.home.name }} {{ c.home_goals }}–{{ c.away_goals }} {{ fixture.away.name }}</strong><br>
+          <small>{{ c.time|date:"D j M, H:i" }} GMT · {{ c.players }} players · EA match {{ c.match_id }}
+            {% if not c.in_window %}· <span class="result-L">far from kick-off time</span>{% endif %}
+            {% if c.used_by %}· already used for {{ c.used_by }}{% endif %}</small>
+        </span>
+        {% if not c.used_by %}
+        <form method="post" class="inline">{% csrf_token %}
+          <input type="hidden" name="match_id" value="{{ c.match_id }}">
+          {% if candidate_mode == "paste" %}
+            <input type="hidden" name="action" value="paste">
+            <textarea name="payload" hidden>{{ pasted }}</textarea>
+          {% else %}
+            <input type="hidden" name="action" value="use">
+          {% endif %}
+          <button class="btn btn-accent btn-sm" type="submit">Use this match</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <div class="grid-2" style="padding-bottom: 40px">
+    <div class="stack">
+      <section class="card">
+        <header class="card-head"><h2>1 · Get it from EA</h2></header>
+        <div class="card-body">
+          <form method="post">{% csrf_token %}
+            <input type="hidden" name="action" value="fetch">
+            <button class="btn btn-primary" type="submit">Look up this game on EA</button>
+          </form>
+          <p class="helptext">Shows the recent games between these two clubs so you can pick the right one (useful after a disconnect and replay).</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="card-head"><h2>2 · Paste EA data</h2></header>
+        <div class="card-body">
+          <p class="helptext" style="margin-top:0">If the button above fails (EA sometimes blocks servers): open one of these links on your phone or laptop, select all the text, copy it and paste it below.</p>
+          <ul>
+            {% for link in ea_links %}
+            <li><a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.club.name }} – {{ link.type }}</a></li>
+            {% empty %}
+            <li class="result-L">Add both clubs' EA club IDs in the admin first.</li>
+            {% endfor %}
+          </ul>
+          <form method="post">{% csrf_token %}
+            <input type="hidden" name="action" value="paste">
+            <textarea class="input" name="payload" rows="6" placeholder="Paste everything from the EA page here" required></textarea>
+            <p><button class="btn btn-primary" type="submit">Save from pasted data</button></p>
+          </form>
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="card-head"><h2>3 · Type the score</h2></header>
+        <div class="card-body">
+          <form method="post">{% csrf_token %}
+            <input type="hidden" name="action" value="manual">
+            <div class="score-inputs">
+              <span>{{ fixture.home.name }}</span>
+              {{ score_form.home_goals }}
+              <span>–</span>
+              {{ score_form.away_goals }}
+              <span>{{ fixture.away.name }}</span>
+            </div>
+            {{ score_form.non_field_errors }}{{ score_form.home_goals.errors }}{{ score_form.away_goals.errors }}
+            <p><button class="btn" type="submit">Save score</button></p>
+          </form>
+          <p class="helptext">Last resort. No player stats or integrity check; edit stats in the admin if needed.</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <header class="card-head"><h2>Integrity check</h2></header>
+        <ul class="list-plain">
+          {% for issue in issues %}
+          <li>
+            <span><strong>{{ issue.player_name }}</strong> for {{ issue.club.name }}<br><small>{{ issue.detail }} · {{ issue.get_status_display }}</small></span>
+            {% if issue.status == "open" %}
+            <span class="actions">
+              <form method="post" action="{% url 'league:control_integrity' %}" class="inline">{% csrf_token %}
+                <input type="hidden" name="issue" value="{{ issue.id }}">
+                <button class="btn btn-danger btn-sm" name="action" value="forfeit" type="submit">Forfeit {{ issue.club.name }}</button>
+                <button class="btn btn-sm" name="action" value="dismiss" type="submit">Dismiss</button>
+              </form>
+            </span>
+            {% endif %}
+          </li>
+          {% empty %}
+          <li class="muted">{% if fixture.has_result %}Every player was on their team sheet. ✓{% else %}Runs automatically when the result is imported.{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section class="card">
+        <header class="card-head"><h2>Forfeit / no-show</h2></header>
+        <div class="card-body">
+          <form method="post">{% csrf_token %}
+            <input type="hidden" name="action" value="forfeit">
+            <div class="field">
+              <label for="reason">Reason (shown on the match page)</label>
+              <input class="input" id="reason" type="text" name="reason" placeholder="e.g. Fielded an unregistered player">
+            </div>
+            <div class="actions">
+              <button class="btn btn-danger" name="against" value="home" type="submit">{{ fixture.home.name }} forfeit</button>
+              <button class="btn btn-danger" name="against" value="away" type="submit">{{ fixture.away.name }} forfeit</button>
+            </div>
+          </form>
+          <p class="helptext">The other club wins {{ fixture.season.forfeit_goals }}–0. Player stats from this game stop counting.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="card-head"><h2>Reschedule</h2></header>
+        <div class="card-body">
+          <form method="post" class="actions">{% csrf_token %}
+            <input type="hidden" name="action" value="reschedule">
+            <input class="input" type="datetime-local" name="kickoff" value="{{ kickoff_value }}" style="max-width: 240px">
+            <button class="btn" type="submit">Save new time</button>
+          </form>
+          <form method="post" style="margin-top:10px">{% csrf_token %}
+            <input type="hidden" name="action" value="postpone">
+            <button class="btn btn-sm" type="submit">Mark postponed (no date yet)</button>
+          </form>
+        </div>
+      </section>
+
+      {% if fixture.has_result or fixture.status == "forfeit" %}
+      <section class="card">
+        <header class="card-head"><h2>Undo</h2></header>
+        <div class="card-body">
+          <form method="post" onsubmit="return confirm('Clear this result and its player stats?')">{% csrf_token %}
+            <input type="hidden" name="action" value="clear">
+            <button class="btn btn-danger" type="submit">Clear result</button>
+          </form>
+          <p class="helptext">Back to "scheduled". Then import again or pick a different EA match.</p>
+        </div>
+      </section>
+      {% endif %}
+
+      {% if lines %}
+      <section class="card">
+        <header class="card-head"><h2>Imported player stats</h2><small>{{ lines|length }}</small></header>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th class="left">Player</th><th class="left">Club</th><th>G</th><th>A</th><th>Rating</th><th>Sheet</th></tr></thead>
+            <tbody>
+              {% for l in lines %}
+              <tr>
+                <td class="player">{{ l.player_name }}{% if l.motm %} <span class="star">★</span>{% endif %}</td>
+                <td class="left muted">{{ l.club.name }}</td>
+                <td>{{ l.goals }}</td><td>{{ l.assists }}</td><td>{{ l.rating|floatformat:1 }}</td>
+                <td>{% if l.player_id %}<span class="tag tag-good">✓</span>{% else %}<span class="tag tag-bad">✗</span>{% endif %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

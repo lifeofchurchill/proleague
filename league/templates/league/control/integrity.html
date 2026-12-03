@@ -1,0 +1,56 @@
+{% extends "league/base.html" %}
+{% block title %}Integrity · {{ league_name }}{% endblock %}
+{% block control_bar %}{% include "league/control/_bar.html" with tab="integrity" %}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <h1>Integrity</h1>
+    <p>Players EA says played who are not on that club's team sheet{% if season %} · {{ season.display_name }}{% endif %}</p>
+  </div>
+
+  <section class="card section" style="margin-bottom:18px">
+    <header class="card-head"><h2>Needs a decision</h2><small>{{ open_issues|length }}</small></header>
+    <ul class="list-plain">
+      {% for issue in open_issues %}
+      <li>
+        <span>
+          <strong>{{ issue.player_name }}</strong> played for <strong>{{ issue.club.name }}</strong><br>
+          <small>{{ issue.fixture.home.name }} {{ issue.fixture.home_goals }}–{{ issue.fixture.away_goals }} {{ issue.fixture.away.name }} · {{ issue.fixture.kickoff|date:"D j M" }} · {{ issue.detail }}</small>
+        </span>
+        <form method="post" class="actions">{% csrf_token %}
+          <input type="hidden" name="issue" value="{{ issue.id }}">
+          <button class="btn btn-danger btn-sm" name="action" value="forfeit" type="submit">Award forfeit against {{ issue.club.name }}</button>
+          <button class="btn btn-sm" name="action" value="dismiss" type="submit">Dismiss (e.g. PSN typo)</button>
+          <a class="btn btn-sm" href="{% url 'league:control_fixture' issue.fixture.pk %}">Match tools</a>
+        </form>
+      </li>
+      {% empty %}
+      <li class="muted">Nothing to review. ✓</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <p class="helptext">Typo in a team sheet? Fix the PSN in the admin (Season teams), dismiss the issue here, and the player's stats are matched automatically.</p>
+
+  <section class="card" style="margin: 18px 0 40px">
+    <header class="card-head"><h2>Decided</h2></header>
+    <ul class="list-plain">
+      {% for issue in closed_issues %}
+      <li>
+        <span>{{ issue.player_name }} ({{ issue.club.name }}) · {{ issue.fixture.home.name }} vs {{ issue.fixture.away.name }}<br>
+          <small>{{ issue.get_status_display }}{% if issue.resolved_by %} by {{ issue.resolved_by }}{% endif %}{% if issue.resolved_at %} · {{ issue.resolved_at|date:"j M H:i" }}{% endif %}</small></span>
+        {% if issue.status == "dismissed" %}
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="issue" value="{{ issue.id }}">
+          <button class="btn btn-sm" name="action" value="reopen" type="submit">Reopen</button>
+        </form>
+        {% endif %}
+      </li>
+      {% empty %}
+      <li class="muted">Nothing decided yet.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

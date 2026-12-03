@@ -1,0 +1,76 @@
+{% extends "league/base.html" %}
+{% load humanize %}
+{% block title %}{{ club.name }} · {{ season.display_name }} · {{ league_name }}{% endblock %}
+
+{% block content %}
+<section class="club-head">
+  <div class="wrap">
+    {% include "league/_badge.html" with club=club big=True %}
+    <div>
+      <p class="eyebrow">{{ season.display_name }}</p>
+      <h1>{{ club.name }}</h1>
+      {% if row %}
+      <div class="facts">
+        <span><b>{{ row.position|ordinal }}</b> in the table</span>
+        <span><b>{{ row.points }}</b> pts</span>
+        <span><b>{{ row.won }}</b>W <b>{{ row.drawn }}</b>D <b>{{ row.lost }}</b>L</span>
+        <span><b>{{ row.gf }}</b> scored · <b>{{ row.ga }}</b> conceded</span>
+      </div>
+      {% endif %}
+      {% if entry.points_deduction %}<p class="note">{{ entry.points_deduction }} point(s) deducted{% if entry.deduction_reason %}: {{ entry.deduction_reason }}{% endif %}</p>{% endif %}
+    </div>
+  </div>
+</section>
+
+<div class="wrap section grid-2">
+  <section class="card">
+    <header class="card-head"><h2>Registered squad</h2><small>{{ squad|length }} players</small></header>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr><th class="left">Player</th><th>Pos</th><th>GP</th><th>G</th><th>A</th><th>Avg</th><th>MOTM</th></tr>
+        </thead>
+        <tbody>
+          {% for s in squad %}
+          <tr>
+            <td class="player"><span><strong>{{ s.player.name }}</strong>{% if s.player.is_captain %} <span class="tag tag-good">C</span>{% endif %}</span>{% if s.player.display_name %}<br><small>{{ s.player.psn }}</small>{% endif %}</td>
+            <td class="muted">{{ s.player.position|default:"–" }}</td>
+            <td>{{ s.stats.games|default:0 }}</td>
+            <td>{{ s.stats.goals|default:0 }}</td>
+            <td>{{ s.stats.assists|default:0 }}</td>
+            <td>{{ s.stats.avg_rating|default:"–" }}</td>
+            <td>{{ s.stats.motm|default:0 }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="empty">Team sheet not submitted yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-head"><h2>Fixtures</h2><small>{{ fixtures_list|length }} games</small></header>
+    <ul class="list-plain">
+      {% for f in fixtures_list %}
+      <li>
+        <a href="{% url 'league:match' f.pk %}" style="display:flex; gap:10px; align-items:center; flex:1; min-width:0">
+          <small style="width:78px">{{ f.kickoff|date:"D j M" }}</small>
+          {% if f.home_id == club.id %}
+            <span class="tag">H</span> {% include "league/_badge.html" with club=f.away %} <span>{{ f.away.name }}</span>
+          {% else %}
+            <span class="tag">A</span> {% include "league/_badge.html" with club=f.home %} <span>{{ f.home.name }}</span>
+          {% endif %}
+        </a>
+        {% if f.has_result %}
+          <span class="result-{{ f.outcome }}">{{ f.outcome }} {{ f.home_goals }}–{{ f.away_goals }}</span>
+        {% elif f.status == "postponed" %}<span class="tag">Postponed</span>
+        {% else %}<small>{{ f.kickoff|date:"H:i" }}</small>{% endif %}
+      </li>
+      {% empty %}
+      <li class="empty">No fixtures yet.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "league/base.html" %}
+{% block title %}Seasons · {{ league_name }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <h1>Seasons</h1>
+    <p>Every season's table, results and player stats are kept here.</p>
+  </div>
+  <div class="grid-2 section">
+    {% for item in items %}
+    <section class="card season-card">
+      <div class="top">
+        <h2>{{ item.season.display_name }}</h2>
+        {% if item.season.is_current %}<span class="tag tag-good">Current</span>{% elif item.season.is_finished %}<span class="tag">Finished</span>{% endif %}
+      </div>
+      {% if item.leader %}
+      <div class="champ">
+        {% include "league/_badge.html" with club=item.leader.club %}
+        <span>{% if item.season.is_finished %}Champions:{% else %}Leaders:{% endif %} {{ item.leader.club.name }} <small>({{ item.leader.points }} pts)</small></span>
+      </div>
+      {% endif %}
+      <small>{{ item.clubs }} clubs · {{ item.played }} of {{ item.total }} matches played</small>
+      <div class="links">
+        <a href="{% url 'league:season_table' item.season.number %}">Table</a>
+        <a href="{% url 'league:season_fixtures' item.season.number %}">Results</a>
+        <a href="{% url 'league:season_stats' item.season.number %}">Stats</a>
+      </div>
+    </section>
+    {% empty %}
+    <section class="card"><p class="empty">No seasons yet.</p></section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

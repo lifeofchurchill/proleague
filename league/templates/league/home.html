@@ -1,0 +1,72 @@
+{% extends "league/base.html" %}
+{% block title %}{{ season.display_name }} · {{ league_name }}{% endblock %}
+
+{% block content %}
+{% url 'league:season_stats' season.number as stats_url %}
+<section class="hero">
+  <div class="wrap hero-inner">
+    <div>
+      <p class="eyebrow">{{ league_name }}</p>
+      <h1>{{ season.display_name }}</h1>
+      <p class="hero-meta">
+        {{ table|length }} clubs · {{ played }} of {{ total }} matches played
+        {% if season.is_finished %} · <strong>Finished</strong>{% endif %}
+      </p>
+      <div class="progress" aria-label="Season progress"><span style="width: {{ progress }}%"></span></div>
+    </div>
+    {% if leader %}
+    <a class="hero-leader" href="{% url 'league:club' season.number leader.club.id %}">
+      {% include "league/_badge.html" with club=leader.club %}
+      <span>
+        <span class="label">{% if season.is_finished %}Champions{% else %}Top of the table{% endif %}</span>
+        <strong>{{ leader.club.name }}</strong>
+        <small>{{ leader.points }} pts from {{ leader.played }} games</small>
+      </span>
+    </a>
+    {% endif %}
+  </div>
+</section>
+
+<div class="wrap grid-home">
+  <div class="stack">
+    {% if next_fixtures %}
+    <section class="card">
+      <header class="card-head">
+        <h2>Next up</h2>
+        <span class="muted">{{ next_day|date:"l j F" }}</span>
+      </header>
+      <div class="fx-list">
+        {% for f in next_fixtures %}{% include "league/_fixture.html" %}{% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if latest_results %}
+    <section class="card">
+      <header class="card-head">
+        <h2>Latest results</h2>
+        <span class="muted">{{ last_day|date:"l j F" }}</span>
+      </header>
+      <div class="fx-list">
+        {% for f in latest_results %}{% include "league/_fixture.html" %}{% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <header class="card-head">
+        <h2>League table</h2>
+        <a class="more" href="{% url 'league:season_table' season.number %}">Full table →</a>
+      </header>
+      {% include "league/_table.html" with rows=table compact=True %}
+    </section>
+  </div>
+
+  <aside class="stack">
+    {% include "league/_leaders.html" with title="Goal king" rows=boards.scorers stat="goals" more_url=stats_url %}
+    {% include "league/_leaders.html" with title="Assist king" rows=boards.assists stat="assists" more_url=stats_url %}
+    {% include "league/_leaders.html" with title="Top rated" rows=boards.ratings stat="avg_rating" more_url=stats_url %}
+    {% include "league/_leaders.html" with title="Man of the match" rows=boards.motm stat="motm" more_url=stats_url %}
+  </aside>
+</div>
+{% endblock %}

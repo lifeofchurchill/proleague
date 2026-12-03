@@ -1,0 +1,22 @@
+{% load league_extras %}
+<section class="card">
+  <header class="card-head">
+    <h3>{{ title }}</h3>
+    {% if more_url %}<a class="more" href="{{ more_url }}">All stats →</a>{% elif note %}<small>{{ note }}</small>{% endif %}
+  </header>
+  <ol class="board-list">
+    {% for r in rows %}
+    <li>
+      <span class="rank">{{ forloop.counter }}</span>
+      {% include "league/_badge.html" with club=r.club %}
+      <span class="who">
+        <strong>{{ r.display }}</strong>
+        <small>{{ r.club.name }} · {{ r.games }} game{{ r.games|pluralize }}{% if r.display != r.psn %} · {{ r.psn }}{% endif %}</small>
+      </span>
+      <span class="val">{{ r|get:stat }}</span>
+    </li>
+    {% empty %}
+    <li class="empty">No numbers yet – check back after the first games.</li>
+    {% endfor %}
+  </ol>
+</section>

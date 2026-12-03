@@ -1,0 +1,46 @@
+{% extends "league/base.html" %}
+{% block title %}Draw fixtures · {{ league_name }}{% endblock %}
+{% block control_bar %}{% include "league/control/_bar.html" with tab="draw" %}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <h1>Draw fixtures</h1>
+    <p>{{ season.display_name }} · {{ club_count }} clubs entered</p>
+  </div>
+
+  <div class="grid-2 section">
+    <section class="card card-body">
+      {% if has_results %}
+        <p class="note">Results are already in for this season, so the draw is locked. Edit single fixtures in the admin instead.</p>
+      {% else %}
+      <form method="post">{% csrf_token %}
+        <div class="field">
+          <label for="{{ form.start_date.id_for_label }}">First match day</label>
+          {{ form.start_date }}
+          <span class="help">{{ form.start_date.help_text }}</span>
+          {{ form.start_date.errors }}
+        </div>
+        <label class="checkbox">{{ form.shuffle }} {{ form.shuffle.label }}</label>
+        {% if existing %}
+        <label class="checkbox">{{ form.replace }} {{ form.replace.label }}</label>
+        <p class="helptext">{{ existing }} fixtures are already drawn.</p>
+        {% endif %}
+        <button class="btn btn-primary btn-big" type="submit">Draw the fixtures</button>
+      </form>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <header class="card-head"><h3>How the draw works</h3><a class="more" href="{% url 'admin:league_season_change' season.id %}">Change settings</a></header>
+      <ul class="list-plain">
+        <li><span>Format</span><strong>{{ season.get_legs_display }}</strong></li>
+        <li><span>Match days</span><strong>{{ season.match_weekdays }}</strong></li>
+        <li><span>Kick-off slots (GMT)</span><strong>{{ season.kickoff_times }}</strong></li>
+        <li><span>Both legs same night</span><strong>{{ season.back_to_back_legs|yesno:"Yes,No" }}</strong></li>
+      </ul>
+      <div class="card-body"><small>Every club plays once per slot (a "round"). With Sat &amp; Sun and two slots, that's 4 rounds per weekend. Match days: 0=Mon … 5=Sat, 6=Sun. Odd number of clubs? One club rests each round.</small></div>
+    </section>
+  </div>
+</div>
+{% endblock %}

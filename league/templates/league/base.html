@@ -1,0 +1,66 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% if live %}<meta http-equiv="refresh" content="90">{% endif %}
+  <title>{% block title %}{{ league_name }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'league/style.css' %}">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-row">
+    <a class="brand" href="{% url 'league:home' %}">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>{{ league_name }}</span>
+    </a>
+    {% if season %}
+    <form class="season-switch" onsubmit="return false">
+      <label class="sr-only" for="season-select" hidden>Season</label>
+      <select id="season-select" onchange="if (this.value) window.location.href = this.value;">
+        {% for s in all_seasons %}
+          <option value="{% url 'league:season_home' s.number %}"{% if s.number == season.number %} selected{% endif %}>{{ s.display_name }}{% if s.is_current %} (current){% endif %}</option>
+        {% endfor %}
+      </select>
+    </form>
+    {% endif %}
+  </div>
+  <nav class="mainnav">
+    <div class="wrap">
+      {% if season %}
+        <a href="{% url 'league:season_home' season.number %}" class="{% if nav == 'home' %}on{% endif %}">Home</a>
+        <a href="{% url 'league:season_table' season.number %}" class="{% if nav == 'table' %}on{% endif %}">Table</a>
+        <a href="{% url 'league:season_fixtures' season.number %}" class="{% if nav == 'fixtures' %}on{% endif %}">Fixtures &amp; results</a>
+        <a href="{% url 'league:season_stats' season.number %}" class="{% if nav == 'stats' %}on{% endif %}">Player stats</a>
+      {% else %}
+        <a href="{% url 'league:home' %}" class="{% if nav == 'home' %}on{% endif %}">Home</a>
+      {% endif %}
+      <a href="{% url 'league:seasons' %}" class="{% if nav == 'seasons' %}on{% endif %}">Seasons</a>
+      {% if user.is_staff %}<a href="{% url 'league:control' %}" class="staff">Control room</a>{% endif %}
+    </div>
+  </nav>
+  {% if live %}<div class="live-bar"><span class="live-dot"></span>Match night – this page refreshes by itself</div>{% endif %}
+</header>
+
+{% block control_bar %}{% endblock %}
+
+{% if messages %}
+<div class="wrap">
+  <ul class="flash">
+    {% for message in messages %}<li class="flash-{{ message.tags }}">{{ message }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<main>
+{% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="wrap">{{ league_name }} · Results and player stats from EA SPORTS FC Pro Clubs · All times GMT</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,52 @@
+{% extends "league/base.html" %}
+{% block title %}Find EA club ID · {{ league_name }}{% endblock %}
+{% block control_bar %}{% include "league/control/_bar.html" with tab="find" %}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <h1>Find EA club ID</h1>
+    <p>Every club needs its EA club ID so results can be imported automatically.</p>
+  </div>
+
+  <div class="grid-2 section">
+    <section class="card card-body">
+      <form method="get">
+        <div class="field">
+          <label for="q">Club name (as it shows in game)</label>
+          <input class="input" id="q" type="text" name="q" value="{{ q }}" required>
+        </div>
+        <div class="field">
+          <label for="platform">Platform</label>
+          <select class="input" id="platform" name="platform">
+            {% for value, label in platforms %}<option value="{{ value }}"{% if value == platform %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <button class="btn btn-primary" type="submit">Search EA</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <header class="card-head"><h2>Results</h2></header>
+      {% if error %}
+      <div class="card-body">
+        <p class="result-L" style="margin-top:0">EA didn't answer the server ({{ error }}).</p>
+        <p>Open this link in your browser instead. Each club in the list shows a <code>clubId</code> – that's the number you need:</p>
+        <p><a href="{{ browser_url }}" target="_blank" rel="noopener"><code>{{ browser_url }}</code></a></p>
+      </div>
+      {% elif q %}
+      <ul class="list-plain">
+        {% for r in results %}
+        <li><span><strong>{{ r.name }}</strong><br><small>{{ r.platform }}</small></span><code>{{ r.club_id }}</code></li>
+        {% empty %}
+        <li class="muted">No club found with that name.</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty">Search for a club to see its ID.</p>
+      {% endif %}
+      <div class="card-body"><small>Copy the number into the club's <a href="{% url 'admin:league_club_changelist' %}">EA club ID</a> field in the admin.</small></div>
+    </section>
+  </div>
+</div>
+{% endblock %}

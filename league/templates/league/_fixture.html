@@ -1,0 +1,17 @@
+<a class="fx" href="{% url 'league:match' f.pk %}">
+  <span class="fx-team fx-home"><span class="club-name">{{ f.home.name }}</span>{% include "league/_badge.html" with club=f.home %}</span>
+  <span class="fx-mid">
+    {% if f.has_result %}
+      <span class="score">{{ f.home_goals }}<i>–</i>{{ f.away_goals }}</span>
+      {% if f.status == "forfeit" %}<span class="tag tag-warn">Forfeit</span>{% endif %}
+    {% elif f.status == "postponed" %}
+      <span class="tag">Postponed</span>
+    {% elif f.status == "void" %}
+      <span class="tag">Cancelled</span>
+    {% else %}
+      <span class="ko">{{ f.kickoff|date:"H:i" }}</span>
+      {% if show_date %}<small>{{ f.kickoff|date:"D j M" }}</small>{% endif %}
+    {% endif %}
+  </span>
+  <span class="fx-team fx-away">{% include "league/_badge.html" with club=f.away %}<span class="club-name">{{ f.away.name }}</span></span>
+</a>

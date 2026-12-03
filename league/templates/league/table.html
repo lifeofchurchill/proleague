@@ -1,0 +1,16 @@
+{% extends "league/base.html" %}
+{% block title %}Table · {{ season.display_name }} · {{ league_name }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <h1>League table</h1>
+    <p>{{ season.display_name }} · 3 points for a win, 1 for a draw · Ties split by goal difference, then goals scored</p>
+  </div>
+  <div class="section">
+    <section class="card">
+      {% include "league/_table.html" with rows=table %}
+    </section>
+  </div>
+</div>
+{% endblock %}

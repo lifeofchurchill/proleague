@@ -1,0 +1,10 @@
+<div class="control-bar">
+  <div class="wrap">
+    <strong>Control room</strong>
+    <a href="{% url 'league:control' %}" class="{% if tab == 'dash' %}on{% endif %}">Match night</a>
+    <a href="{% url 'league:control_integrity' %}" class="{% if tab == 'integrity' %}on{% endif %}">Integrity</a>
+    <a href="{% url 'league:control_generate' %}" class="{% if tab == 'draw' %}on{% endif %}">Draw fixtures</a>
+    <a href="{% url 'league:control_find_club' %}" class="{% if tab == 'find' %}on{% endif %}">Find EA club ID</a>
+    <a href="{% url 'admin:index' %}">Admin (clubs, team sheets)</a>
+  </div>
+</div>

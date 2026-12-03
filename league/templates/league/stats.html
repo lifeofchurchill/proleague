@@ -1,0 +1,70 @@
+{% extends "league/base.html" %}
+{% load league_extras %}
+{% block title %}Player stats · {{ season.display_name }} · {{ league_name }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <h1>Player stats</h1>
+    <p>{{ season.display_name }} · From EA match data · Forfeited games don't count</p>
+  </div>
+
+  <div class="grid-boards section">
+    {% include "league/_leaders.html" with title="Goal king" rows=boards.scorers stat="goals" more_url="" %}
+    {% include "league/_leaders.html" with title="Assist king" rows=boards.assists stat="assists" more_url="" %}
+    {% with min=boards.rating_min_games|stringformat:"s" %}
+    {% include "league/_leaders.html" with title="Top rated" rows=boards.ratings stat="avg_rating" more_url="" note="Average · min "|add:min|add:" games" %}
+    {% endwith %}
+    {% include "league/_leaders.html" with title="Man of the match" rows=boards.motm stat="motm" more_url="" %}
+    {% include "league/_leaders.html" with title="Goals + assists" rows=boards.ga stat="ga" more_url="" %}
+    {% include "league/_leaders.html" with title="Golden glove" rows=boards.clean_sheets stat="clean_sheets" more_url="" note="Keeper clean sheets" %}
+    {% if boards.red_cards %}
+    {% include "league/_leaders.html" with title="Red cards" rows=boards.red_cards stat="red_cards" more_url="" note="Sent off" %}
+    {% endif %}
+  </div>
+
+  <section class="card" style="margin-bottom: 40px">
+    <header class="card-head"><h2>Every player</h2><small>{{ all_players|length }} players</small></header>
+    <nav class="sort-tabs">
+      <small style="align-self:center">Sort by</small>
+      {% for key, label in sort_options %}
+      <a href="?sort={{ key }}" class="{% if key == sort %}on{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th class="left">Player</th>
+            <th class="left hide-sm">Club</th>
+            <th class="{% if sort == 'games' %}sorted{% endif %}">GP</th>
+            <th class="{% if sort == 'goals' %}sorted{% endif %}">G</th>
+            <th class="{% if sort == 'assists' %}sorted{% endif %}">A</th>
+            <th class="{% if sort == 'ga' %}sorted{% endif %} hide-sm">G+A</th>
+            <th class="{% if sort == 'rating' %}sorted{% endif %}">Avg</th>
+            <th class="{% if sort == 'motm' %}sorted{% endif %}">MOTM</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in all_players %}
+          <tr>
+            <td class="muted">{{ forloop.counter }}</td>
+            <td class="player"><a href="{% url 'league:club' season.number r.club.id %}">{% include "league/_badge.html" with club=r.club %}<strong>{{ r.display }}</strong></a></td>
+            <td class="left hide-sm muted">{{ r.club.name }}</td>
+            <td class="{% if sort == 'games' %}sorted{% endif %}">{{ r.games }}</td>
+            <td class="{% if sort == 'goals' %}sorted{% endif %}">{{ r.goals }}</td>
+            <td class="{% if sort == 'assists' %}sorted{% endif %}">{{ r.assists }}</td>
+            <td class="{% if sort == 'ga' %}sorted{% endif %} hide-sm">{{ r.ga }}</td>
+            <td class="{% if sort == 'rating' %}sorted{% endif %}">{{ r.avg_rating|default:"–" }}</td>
+            <td class="{% if sort == 'motm' %}sorted{% endif %}">{{ r.motm }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="9" class="empty">No player stats yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
