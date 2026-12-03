@@ -6,6 +6,7 @@ debug mode) comes from environment variables, or from a local .env file.
 That way the exact same code runs everywhere.
 """
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -95,9 +96,13 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Database
 # No DATABASE_URL -> a local SQLite file (good for testing on your laptop).
 # DATABASE_URL set -> that database (your Neon Postgres in production).
+#
+# `python manage.py test` ALWAYS uses SQLite, even when DATABASE_URL points at
+# Neon: tests then run in seconds, work offline, and can never touch real data.
 # ---------------------------------------------------------------------------
+RUNNING_TESTS = len(sys.argv) > 1 and sys.argv[1] == "test"
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
-if DATABASE_URL:
+if DATABASE_URL and not RUNNING_TESTS:
     DATABASES = {"default": dj_database_url.parse(DATABASE_URL, conn_max_age=0)}
 else:
     DATABASES = {

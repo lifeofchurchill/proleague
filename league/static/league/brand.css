@@ -1,0 +1,18 @@
+/* =========================================================================
+   League branding (logo in the top bar).
+   Kept in its own file so the logo can be restyled without touching style.css.
+   ========================================================================= */
+
+/* The logo next to the league name */
+.brand-logo {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;   /* never stretch or squash the logo */
+  flex: none;            /* don't let a long league name shrink it */
+}
+
+/* Small phones: slightly smaller logo and name so the season dropdown still fits */
+@media (max-width: 480px) {
+  .brand { font-size: 18px; gap: 8px; }
+  .brand-logo { width: 32px; height: 32px; }
+}

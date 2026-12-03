@@ -5,21 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {% if live %}<meta http-equiv="refresh" content="90">{% endif %}
   <title>{% block title %}{{ league_name }}{% endblock %}</title>
+
+  <!-- Favicon: browser tab icon + icon when someone saves the site to their phone's home screen -->
+  <link rel="icon" type="image/png" href="{% static 'league/img/favicon.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'league/img/favicon.png' %}">
+  <meta name="theme-color" content="#0a0e1d">
+
+  <!-- Link preview: the logo and name show up when the link is shared on WhatsApp, X, etc. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ league_name }}">
+  <meta property="og:title" content="{% block og_title %}{{ league_name }}{% if season %} – {{ season.display_name }}{% endif %}{% endblock %}">
+  <meta property="og:description" content="League table, fixtures, results and player stats.">
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'league/img/logo.png' %}">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'league/style.css' %}">
+  <link rel="stylesheet" href="{% static 'league/brand.css' %}">
 </head>
 <body>
 <header class="topbar">
   <div class="wrap topbar-row">
     <a class="brand" href="{% url 'league:home' %}">
-      <span class="brand-mark" aria-hidden="true"></span>
+      <!-- League logo (file: league/static/league/img/logo.png) -->
+      <img class="brand-logo" src="{% static 'league/img/logo.png' %}" alt="{{ league_name }} logo">
       <span>{{ league_name }}</span>
     </a>
     {% if season %}
     <form class="season-switch" onsubmit="return false">
-      <label class="sr-only" for="season-select" hidden>Season</label>
+      <label for="season-select" hidden>Season</label>
       <select id="season-select" onchange="if (this.value) window.location.href = this.value;">
         {% for s in all_seasons %}
           <option value="{% url 'league:season_home' s.number %}"{% if s.number == season.number %} selected{% endif %}>{{ s.display_name }}{% if s.is_current %} (current){% endif %}</option>
