@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import control_views, views
+from . import control_views, crest_views, views
 
 app_name = "league"
 
@@ -18,6 +18,8 @@ urlpatterns = [
     path("season/<int:number>/stats/", views.stats, name="season_stats"),
     path("season/<int:number>/club/<int:club_id>/", views.club, name="club"),
     path("match/<int:pk>/", views.match_detail, name="match"),
+    # Club logos (stored in the database)
+    path("crest/<int:club_id>/<slug:version>.png", crest_views.club_crest, name="club_crest"),
     # Staff control room
     path("control/", control_views.dashboard, name="control"),
     path("control/fixtures/draw/", control_views.generate, name="control_generate"),

@@ -25,6 +25,7 @@ from .models import (
     Season,
     SeasonTeam,
 )
+from .services.crest import remove_crest, save_crest
 from .services.importer import clear_result
 from .services.seasons import start_next_season
 
@@ -110,23 +111,70 @@ class SeasonAdmin(admin.ModelAdmin):
 # ---------------------------------------------------------------------------
 # Clubs
 # ---------------------------------------------------------------------------
+class ClubForm(forms.ModelForm):
+    """Club form with a logo upload box (the image is stored in the database)."""
+
+    crest_upload = forms.ImageField(
+        required=False,
+        label="Upload logo",
+        help_text="PNG or JPG, max 5 MB. It's resized automatically. Leave empty to keep the current logo.",
+    )
+    remove_logo = forms.BooleanField(required=False, label="Remove the current logo")
+
+    class Meta:
+        model = Club
+        fields = "__all__"
+
+    def clean_crest_upload(self):
+        upload = self.cleaned_data.get("crest_upload")
+        if upload and upload.size > 5 * 1024 * 1024:
+            raise forms.ValidationError("That image is over 5 MB. Please use a smaller one.")
+        return upload
+
+
+def badge_html(club, size=28):
+    """Small preview of a club's logo (or its coloured initials) for the admin."""
+    if club.crest_src:
+        return format_html('<img src="{}" style="width:{}px;height:{}px;object-fit:contain">', club.crest_src, size, size)
+    return format_html(
+        '<span style="display:inline-grid;place-items:center;width:{}px;height:{}px;border-radius:50%;'
+        'background:{};color:#fff;font-weight:700;font-size:11px">{}</span>',
+        size,
+        size,
+        club.color,
+        club.initials,
+    )
+
+
 @admin.register(Club)
 class ClubAdmin(admin.ModelAdmin):
+    form = ClubForm
     list_display = ("badge", "name", "short_name", "ea_club_id", "platform")
     list_display_links = ("badge", "name")
     search_fields = ("name", "short_name", "ea_club_id")  # needed for autocomplete boxes
     list_filter = ("platform",)
+    readonly_fields = ("current_logo",)
+    fields = ("name", "short_name", "ea_club_id", "platform", "current_logo", "crest_upload", "remove_logo", "color")
 
     @admin.display(description="")
     def badge(self, obj):
-        if obj.crest_url:
-            return format_html('<img src="{}" style="width:28px;height:28px;border-radius:50%;object-fit:cover">', obj.crest_url)
-        return format_html(
-            '<span style="display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;'
-            'background:{};color:#fff;font-weight:700;font-size:11px">{}</span>',
-            obj.color,
-            obj.initials,
-        )
+        return badge_html(obj)
+
+    @admin.display(description="Current logo")
+    def current_logo(self, obj):
+        if obj is None or not obj.pk:
+            return "–"
+        if not obj.crest_src:
+            return format_html("{} &nbsp;No logo yet, the coloured initials are shown instead.", badge_html(obj, 48))
+        return badge_html(obj, 96)
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)  # save the club first so it has an ID
+        if form.cleaned_data.get("remove_logo"):
+            remove_crest(obj)
+        upload = form.cleaned_data.get("crest_upload")
+        if upload:
+            save_crest(obj, upload)
 
 
 # ---------------------------------------------------------------------------

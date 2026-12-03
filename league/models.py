@@ -3,6 +3,7 @@ Database tables for the league.
 
 How the pieces fit (real-world picture):
   Club            -> a Pro Clubs team. Lives across seasons (same EA club ID).
+  ClubCrest       -> the club's uploaded logo (stored in the database).
   Season          -> Season 7, Season 8... Old seasons are never deleted, so
                      their table, fixtures and stats stay viewable forever.
   SeasonTeam      -> "this club is taking part in this season" + its team sheet.
@@ -135,14 +136,25 @@ class Club(models.Model):
         "Find it in the Control room > Find EA club ID.",
     )
     platform = models.CharField(max_length=20, choices=PLATFORM_CHOICES, default="common-gen5")
-    crest_url = models.URLField(blank=True, help_text="Optional link to the club crest image.")
-    color = models.CharField(max_length=7, default="#1f6feb", validators=[hex_colour], help_text="Badge colour (hex).")
+    color = models.CharField(
+        max_length=7, default="#1f6feb", validators=[hex_colour], help_text="Badge colour (hex), used when there's no logo."
+    )
+    # Changes every time a new logo is uploaded; empty = no logo.
+    # It goes into the logo's URL so browsers fetch the new logo instead of a cached old one.
+    crest_version = models.CharField(max_length=12, blank=True, default="", editable=False)
 
     class Meta:
         ordering = ["name"]
 
     def __str__(self):
         return self.name
+
+    @property
+    def crest_src(self):
+        """URL of the uploaded logo, or "" when the club has none."""
+        if not self.crest_version:
+            return ""
+        return reverse("league:club_crest", args=[self.pk, self.crest_version])
 
     @property
     def initials(self):
@@ -159,6 +171,25 @@ class Club(models.Model):
             clash = Club.objects.filter(ea_club_id=self.ea_club_id).exclude(pk=self.pk).first()
             if clash:
                 raise ValidationError({"ea_club_id": f"{clash} already uses this EA club ID."})
+
+
+class ClubCrest(models.Model):
+    """
+    A club's logo image, stored in the database (Neon).
+
+    Why the database and not a file? Vercel can't keep uploaded files: its disk
+    is wiped on every deploy. Why a separate table and not a column on Club?
+    Club is loaded on almost every page (tables, fixtures, stats). Keeping the
+    image bytes here means those pages never drag the images along; the image is
+    only read when a browser actually asks for it.
+    """
+
+    club = models.OneToOneField(Club, on_delete=models.CASCADE, related_name="crest")
+    image = models.BinaryField()  # small PNG, resized on upload (services/crests.py)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Logo of {self.club}"
 
 
 class SeasonTeam(models.Model):
