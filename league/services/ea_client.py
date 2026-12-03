@@ -6,10 +6,17 @@ Endpoint used (FC 27):
 EA only keeps the last 10 matches of each type per club, so import soon after
 the games (the same night).
 
-EA's servers are picky about who's asking: they sometimes block requests from
-cloud servers (like Vercel). If the button fails, run the import command from
-your laptop, or paste the JSON from your browser in the Control room.
+Why curl_cffi?
+EA's servers turn away anything that doesn't look like a real browser. They
+don't only read the User-Agent header; they also look at the "fingerprint" of
+the secure (TLS) connection itself. Python's normal `requests` library has a
+fingerprint EA recognises as a script, so it gets HTTP 403. curl_cffi connects
+with exactly the same fingerprint as Chrome, so EA treats it like a browser.
+If curl_cffi isn't installed we fall back to plain `requests`.
+
+Test from any computer with:  python manage.py ea_check <EA club ID>
 """
+import os
 import time
 from urllib.parse import urlencode
 
@@ -18,23 +25,45 @@ from django.conf import settings
 
 from .ea_parser import parse_matches
 
+try:
+    from curl_cffi import requests as browser_requests  # connects like a real Chrome browser
+except ImportError:  # not installed: use plain requests instead
+    browser_requests = None
+
 BASE_URL = "https://proclubs.ea.com/api/fc"
 
-# Look like a normal browser visiting ea.com; EA rejects obvious bots.
-HEADERS = {
+# Which browser curl_cffi imitates. "chrome" works for most people; the
+# ea_check command tries others and tells you if a different one works better.
+DEFAULT_IMPERSONATE = os.environ.get("EA_IMPERSONATE", "chrome")
+
+# Headers a browser sends when ea.com's own pages ask for this data.
+# With curl_cffi we leave out the User-Agent: curl_cffi sets one that matches
+# the browser it imitates (a mismatch would give us away).
+BROWSER_HEADERS = {
+    "Accept": "application/json, text/plain, */*",
+    "Referer": "https://www.ea.com/",
+    "Origin": "https://www.ea.com",
+}
+# Plain `requests` has to pretend with headers only.
+PLAIN_HEADERS = {
+    **BROWSER_HEADERS,
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
         "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     ),
-    "Accept": "application/json, text/plain, */*",
     "Accept-Language": "en-US,en;q=0.9",
-    "Referer": "https://www.ea.com/",
-    "Origin": "https://www.ea.com",
 }
 
 
 class EAError(Exception):
     """EA could not be reached or sent back something unusable."""
+
+
+def client_name(impersonate=None):
+    """Human-readable name of the HTTP client in use (for messages)."""
+    if browser_requests is None:
+        return "requests (curl_cffi not installed)"
+    return f"curl_cffi as {impersonate or DEFAULT_IMPERSONATE}"
 
 
 def matches_url(club_id, platform=None, match_type="friendlyMatch", count=10):
@@ -54,25 +83,40 @@ def search_url(club_name, platform=None):
     return f"{BASE_URL}/allTimeLeaderboard/search?{urlencode(query)}"
 
 
-def _get_json(url, attempts=2):
+def _http_get(url, impersonate=None):
+    """One GET request, browser-style when curl_cffi is available."""
+    if browser_requests is not None:
+        return browser_requests.get(
+            url,
+            headers=BROWSER_HEADERS,
+            timeout=settings.EA_TIMEOUT_SECONDS,
+            impersonate=impersonate or DEFAULT_IMPERSONATE,
+        )
+    return requests.get(url, headers=PLAIN_HEADERS, timeout=settings.EA_TIMEOUT_SECONDS)
+
+
+def _get_json(url, attempts=2, impersonate=None):
     """GET a URL and return its JSON. Retries once, then raises EAError."""
     problem = "Unknown problem"
     for attempt in range(attempts):
         try:
-            response = requests.get(url, headers=HEADERS, timeout=settings.EA_TIMEOUT_SECONDS)
-            if response.status_code == 200:
-                return response.json()
-            problem = f"EA replied with HTTP {response.status_code}"
-        except requests.RequestException as exc:
+            response = _http_get(url, impersonate)
+        except Exception as exc:  # network trouble (each library has its own error types)
             problem = f"Could not reach EA ({exc.__class__.__name__})"
-        except ValueError:
-            problem = "EA sent back something that isn't JSON"
+        else:
+            if response.status_code == 200:
+                try:
+                    return response.json()
+                except ValueError:
+                    problem = "EA sent back something that isn't JSON"
+            else:
+                problem = f"EA replied with HTTP {response.status_code}"
         if attempt < attempts - 1:
             time.sleep(1.5)  # short pause before trying again
     raise EAError(problem)
 
 
-def fetch_club_matches(club_id, platform=None, match_types=None):
+def fetch_club_matches(club_id, platform=None, match_types=None, impersonate=None):
     """
     All recent matches for one club (every match type we care about),
     parsed into clean dicts and sorted oldest -> newest.
@@ -81,7 +125,7 @@ def fetch_club_matches(club_id, platform=None, match_types=None):
     errors = []
     for match_type in match_types or settings.EA_MATCH_TYPES:
         try:
-            payload = _get_json(matches_url(club_id, platform, match_type))
+            payload = _get_json(matches_url(club_id, platform, match_type), impersonate=impersonate)
         except EAError as exc:
             errors.append(f"{match_type}: {exc}")
             continue
