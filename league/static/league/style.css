@@ -277,3 +277,55 @@ code { background: #eef1f8; padding: 1px 5px; border-radius: 5px; font-size: 12.
 
 /* ---- Footer ------------------------------------------------------------- */
 .footer { color: var(--muted); font-size: 13px; padding: 28px 0 40px; text-align: center; }
+
+/* =========================================================================
+   v2: spaced match days, cups, search, stadiums, match stats
+   ========================================================================= */
+
+/* Header search box (sits left of the season dropdown; full width on phones) */
+.site-search { margin-left: auto; display: flex; align-items: center; gap: 8px; background: var(--night-2); border: 1px solid var(--night-3); border-radius: 999px; padding: 0 12px; color: #b9c0dc; }
+.site-search input { background: transparent; border: 0; color: #fff; font: inherit; font-size: 13px; padding: 7px 0; width: 200px; outline: none; }
+.site-search input::placeholder { color: #8890b0; }
+.site-search:focus-within { border-color: var(--accent); }
+.topbar .season-switch { margin-left: 0; }
+@media (max-width: 640px) {
+  .site-search { order: 3; margin: 0 0 10px; width: 100%; }
+  .site-search input { width: 100%; }
+}
+
+/* A match day split into kick-off slots */
+.slot + .slot { border-top: 6px solid var(--bg); }
+.slot-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #f6f8fc; border-bottom: 1px solid var(--line); }
+.slot-time { font-family: var(--display); font-weight: 800; font-size: 22px; background: var(--night); color: var(--accent); padding: 1px 10px; border-radius: 7px; }
+.slot-label { font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; }
+.slot-count { margin-left: auto; color: var(--muted); font-size: 13px; }
+.slot-cup .slot-head { background: #fbf6e8; }
+.slot .fx { padding: 14px 16px; }
+.vs-chip { font-size: 11px; font-weight: 800; letter-spacing: .08em; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 4px 9px; background: #fff; }
+.pens { font-size: 11px; font-weight: 700; color: var(--muted); }
+
+/* Cup tags and pills */
+.cup-tag { display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: #f2c94c; color: #3d2d00; padding: 2px 6px; border-radius: 4px; margin-right: 6px; vertical-align: middle; }
+.hero-cups { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.cup-pill { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); color: #fff; padding: 7px 12px; border-radius: 999px; font-weight: 600; font-size: 14px; }
+.cup-pill small { color: #b9c0dc; font-weight: 500; }
+.cup-pill:hover { border-color: var(--accent); }
+.cup-card:hover { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+
+/* Match page */
+.match-comp { text-align: center; margin: 0 0 14px; color: #b9c0dc; font-weight: 700; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
+.pens-line { margin: 6px 0 0; text-align: center; color: #b9c0dc; font-weight: 600; font-size: 14px; }
+.stadium, .club-stadium { display: inline-flex; align-items: center; gap: 6px; }
+.club-stadium { margin: 6px 0 0; color: #b9c0dc; font-weight: 600; }
+.section-gap { margin-top: 22px; }
+.stat-rows { padding: 8px 18px 18px; display: grid; gap: 14px; }
+.stat-teams { display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding-top: 6px; }
+.stat-nums { display: grid; grid-template-columns: 70px 1fr 70px; align-items: baseline; text-align: center; }
+.stat-nums strong { font-family: var(--display); font-size: 22px; }
+.stat-nums strong:first-child { text-align: left; }
+.stat-nums strong:last-child { text-align: right; }
+.stat-nums span { font-size: 13px; font-weight: 600; color: var(--muted); }
+.stat-bar { display: flex; gap: 4px; height: 8px; margin-top: 6px; }
+.stat-bar span { display: block; height: 100%; border-radius: 99px; min-width: 4px; }
+.stat-home { background: var(--night); }
+.stat-away { background: #c9a227; }

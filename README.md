@@ -162,3 +162,24 @@ league/tests/                 run with: python manage.py test league
 - Forfeit score: 3–0.
 - Top-rated board: minimum 3 games. This is relaxed automatically early in the season.
 - Points deductions: Admin → Season teams → *Points deduction*.
+
+---
+
+## Update: cups, stadiums, match stats, search (v2)
+
+**Cups** (Super Cup, knockout cups): Control room → *Cups* → **+ New cup**. Name it, then add its
+games on the same page (stage e.g. `Final`, kick-off, home, away). Cup games import from EA like
+league games, with the same integrity checks, but they **never count in the league table or league
+stats**. Each cup has its own page with its own top scorers. A level cup game: type the shoot-out
+in Control room → match → *Type the score / penalties*. The winner of the game whose stage is
+`Final` is shown as the cup winner.
+
+**Stadiums**: filled in automatically from EA on each club's first imported match. To fill them
+all now (from your laptop): `python manage.py sync_stadiums`. Or type them in Admin → Clubs.
+
+**Match stats**: every imported match shows team stats (shots, passes, pass accuracy, tackles,
+saves, red cards, average rating). EA's full match data is saved too, so more stats (shots on
+target, xG) can be added once EA's coded FC 27 events are decoded. To look at exactly what EA
+sends: `python manage.py ea_dump <EA club ID>` saves the latest match to `ea_match_<id>.json`.
+
+**Search**: the box in the header finds teams, stadiums, cups and this season's players.

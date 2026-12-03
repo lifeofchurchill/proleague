@@ -2,17 +2,26 @@
 {% block title %}{{ season.display_name }} · {{ league_name }}{% endblock %}
 
 {% block content %}
-{% url 'league:season_stats' season.number as stats_url %}
 <section class="hero">
   <div class="wrap hero-inner">
     <div>
       <p class="eyebrow">{{ league_name }}</p>
       <h1>{{ season.display_name }}</h1>
       <p class="hero-meta">
-        {{ table|length }} clubs · {{ played }} of {{ total }} matches played
+        {{ table|length }} clubs · {{ played }} of {{ total }} league matches played
         {% if season.is_finished %} · <strong>Finished</strong>{% endif %}
       </p>
       <div class="progress" aria-label="Season progress"><span style="width: {{ progress }}%"></span></div>
+      {% if cups %}
+      <div class="hero-cups">
+        {% for c in cups %}
+        <a class="cup-pill" href="{% url 'league:cup' season.number c.cup.id %}">
+          <span class="cup-tag">Cup</span>{{ c.cup.name }}
+          {% if c.winner %}<small>Won by {{ c.winner.name }}</small>{% elif c.next %}<small>{{ c.next.kickoff|date:"D j M, H:i" }}</small>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
     </div>
     {% if leader %}
     <a class="hero-leader" href="{% url 'league:club' season.number leader.club.id %}">
@@ -29,30 +38,33 @@
 
 <div class="wrap grid-home">
   <div class="stack">
-    {% if next_fixtures %}
+    {% for day in next_days %}
     <section class="card">
       <header class="card-head">
         <h2>Next up</h2>
-        <span class="muted">{{ next_day|date:"l j F" }}</span>
+        <span class="muted">{{ day.date|date:"l j F" }} · {{ day.count }} game{{ day.count|pluralize }}</span>
       </header>
-      <div class="fx-list">
-        {% for f in next_fixtures %}{% include "league/_fixture.html" %}{% endfor %}
-      </div>
+      {% include "league/_day.html" %}
     </section>
-    {% endif %}
+    {% endfor %}
 
-    {% if latest_results %}
+    {% for day in last_days %}
     <section class="card">
       <header class="card-head">
         <h2>Latest results</h2>
-        <span class="muted">{{ last_day|date:"l j F" }}</span>
+        <span class="muted">{{ day.date|date:"l j F" }}</span>
       </header>
-      <div class="fx-list">
-        {% for f in latest_results %}{% include "league/_fixture.html" %}{% endfor %}
-      </div>
+      {% include "league/_day.html" %}
     </section>
-    {% endif %}
+    {% endfor %}
 
+    {% if not next_days and not last_days %}
+    <section class="card"><p class="empty">Fixtures appear here as soon as the draw is made.</p></section>
+    {% endif %}
+    <p style="margin: 0"><a class="btn" href="{% url 'league:season_fixtures' season.number %}">All fixtures &amp; results →</a></p>
+  </div>
+
+  <aside class="stack">
     <section class="card">
       <header class="card-head">
         <h2>League table</h2>
@@ -60,13 +72,6 @@
       </header>
       {% include "league/_table.html" with rows=table compact=True %}
     </section>
-  </div>
-
-  <aside class="stack">
-    {% include "league/_leaders.html" with title="Goal king" rows=boards.scorers stat="goals" more_url=stats_url %}
-    {% include "league/_leaders.html" with title="Assist king" rows=boards.assists stat="assists" more_url=stats_url %}
-    {% include "league/_leaders.html" with title="Top rated" rows=boards.ratings stat="avg_rating" more_url=stats_url %}
-    {% include "league/_leaders.html" with title="Man of the match" rows=boards.motm stat="motm" more_url=stats_url %}
   </aside>
 </div>
 {% endblock %}

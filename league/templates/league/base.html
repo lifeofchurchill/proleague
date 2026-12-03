@@ -32,6 +32,11 @@
       <img class="brand-logo" src="{% static 'league/img/logo.png' %}" alt="{{ league_name }} logo">
       <span>{{ league_name }}</span>
     </a>
+    <form class="site-search" action="{% url 'league:search' %}" method="get" role="search">
+      <label for="site-search-q" hidden>Search</label>
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      <input id="site-search-q" type="search" name="q" value="{{ q|default:'' }}" placeholder="Search teams, cups, players">
+    </form>
     {% if season %}
     <form class="season-switch" onsubmit="return false">
       <label for="season-select" hidden>Season</label>
@@ -50,6 +55,7 @@
         <a href="{% url 'league:season_table' season.number %}" class="{% if nav == 'table' %}on{% endif %}">Table</a>
         <a href="{% url 'league:season_fixtures' season.number %}" class="{% if nav == 'fixtures' %}on{% endif %}">Fixtures &amp; results</a>
         <a href="{% url 'league:season_stats' season.number %}" class="{% if nav == 'stats' %}on{% endif %}">Player stats</a>
+        {% if season.cups.exists %}<a href="{% url 'league:season_cups' season.number %}" class="{% if nav == 'cups' %}on{% endif %}">Cups</a>{% endif %}
       {% else %}
         <a href="{% url 'league:home' %}" class="{% if nav == 'home' %}on{% endif %}">Home</a>
       {% endif %}

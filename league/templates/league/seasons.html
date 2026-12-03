@@ -20,7 +20,8 @@
         <span>{% if item.season.is_finished %}Champions:{% else %}Leaders:{% endif %} {{ item.leader.club.name }} <small>({{ item.leader.points }} pts)</small></span>
       </div>
       {% endif %}
-      <small>{{ item.clubs }} clubs · {{ item.played }} of {{ item.total }} matches played</small>
+      <small>{{ item.clubs }} clubs · {{ item.played }} of {{ item.total }} league matches played</small>
+      {% for c in item.cups %}{% if c.winner %}<small><span class="cup-tag">Cup</span>{{ c.cup.name }}: {{ c.winner.name }}</small>{% endif %}{% endfor %}
       <div class="links">
         <a href="{% url 'league:season_table' item.season.number %}">Table</a>
         <a href="{% url 'league:season_fixtures' item.season.number %}">Results</a>

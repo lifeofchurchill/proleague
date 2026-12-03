@@ -1,0 +1,35 @@
+{% extends "league/base.html" %}
+{% block title %}{{ cup.name }} · {{ season.display_name }} · {{ league_name }}{% endblock %}
+
+{% block content %}
+<section class="club-head">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">{{ season.display_name }} · Cup</p>
+      <h1>{{ cup.name }}</h1>
+      <div class="facts">
+        {% if winner %}<span>Winner: <b>{{ winner.name }}</b></span>{% else %}<span>Not decided yet</span>{% endif %}
+        <span>Doesn't count towards the league table</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap section grid-home">
+  <div class="stack">
+    {% for day in days %}
+    <section class="card">
+      <header class="day-head"><h3>{{ day.date|date:"l j F" }}</h3><small>{{ day.count }} game{{ day.count|pluralize }}</small></header>
+      {% include "league/_day.html" %}
+    </section>
+    {% empty %}
+    <section class="card"><p class="empty">No games added to this cup yet.</p></section>
+    {% endfor %}
+  </div>
+  <aside class="stack">
+    {% include "league/_leaders.html" with title="Cup top scorers" rows=boards.scorers stat="goals" more_url="" %}
+    {% include "league/_leaders.html" with title="Cup assists" rows=boards.assists stat="assists" more_url="" %}
+    {% include "league/_leaders.html" with title="Cup MOTM" rows=boards.motm stat="motm" more_url="" %}
+  </aside>
+</div>
+{% endblock %}

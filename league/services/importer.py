@@ -21,7 +21,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from ..models import Fixture, ImportLog, IntegrityIssue, PlayerMatchStat, RegisteredPlayer
+from ..models import Fixture, ImportLog, IntegrityIssue, MatchRawData, PlayerMatchStat, RegisteredPlayer
 from .ea_client import EAError, fetch_club_matches
 from .ea_parser import involves
 
@@ -114,6 +114,19 @@ def apply_match(fixture, match, source="ea"):
     fixture.imported_at = timezone.now()
     fixture.save()
 
+    # Keep EA's full data for this match (EA itself forgets it after 10 games)
+    if match.get("raw"):
+        MatchRawData.objects.update_or_create(
+            fixture=fixture, defaults={"ea_match_id": match["match_id"], "data": match["raw"]}
+        )
+
+    # Fill in each club's stadium from EA the first time we see it
+    for club, key in ((fixture.home, home_key), (fixture.away, away_key)):
+        stadium = match["clubs"][key].get("stadium", "")
+        if stadium and not club.stadium:
+            club.stadium = stadium[:80]
+            club.save(update_fields=["stadium"])
+
     # 2) Start the player stats fresh (re-importing must not double count)
     fixture.player_stats.all().delete()
     fixture.integrity_issues.filter(status=IntegrityIssue.OPEN).delete()
@@ -199,10 +212,12 @@ def award_forfeit(fixture, against_club, reason="", user=None):
 
 
 @transaction.atomic
-def set_manual_score(fixture, home_goals, away_goals):
+def set_manual_score(fixture, home_goals, away_goals, home_pens=None, away_pens=None):
     """Admin typed the score in (keeps any player stats already imported)."""
     fixture.home_goals = home_goals
     fixture.away_goals = away_goals
+    fixture.home_pens = home_pens  # Fixture.save() clears these unless the score is level
+    fixture.away_pens = away_pens
     fixture.status = Fixture.PLAYED
     fixture.forfeited_by = None
     fixture.stats_count = True
@@ -215,9 +230,12 @@ def clear_result(fixture):
     """Back to 'scheduled', as if the game was never imported."""
     fixture.player_stats.all().delete()
     fixture.integrity_issues.all().delete()
+    MatchRawData.objects.filter(fixture=fixture).delete()
     fixture.status = Fixture.SCHEDULED
     fixture.home_goals = None
     fixture.away_goals = None
+    fixture.home_pens = None
+    fixture.away_pens = None
     fixture.forfeited_by = None
     fixture.stats_count = True
     fixture.result_source = ""

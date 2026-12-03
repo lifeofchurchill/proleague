@@ -46,7 +46,7 @@
         <ul class="list-plain">
           {% for f in awaiting %}
           <li>
-            <span>{{ f.home.name }} <span class="muted">vs</span> {{ f.away.name }}<br><small>{{ f.kickoff|date:"D j M, H:i" }} · Round {{ f.round_number }}</small></span>
+            <span>{% if f.cup_id %}<span class="cup-tag">Cup</span>{% endif %}{{ f.home.name }} <span class="muted">vs</span> {{ f.away.name }}<br><small>{{ f.kickoff|date:"D j M, H:i" }} · {{ f.competition_label }}</small></span>
             <a class="btn btn-sm" href="{% url 'league:control_fixture' f.pk %}">Match tools</a>
           </li>
           {% empty %}
@@ -70,7 +70,7 @@
         <header class="card-head"><h2>Coming up</h2></header>
         <ul class="list-plain">
           {% for f in upcoming %}
-          <li><span>{{ f.home.name }} <span class="muted">vs</span> {{ f.away.name }}</span><small>{{ f.kickoff|date:"D j M, H:i" }}</small></li>
+          <li><span>{% if f.cup_id %}<span class="cup-tag">Cup</span>{% endif %}{{ f.home.name }} <span class="muted">vs</span> {{ f.away.name }}</span><small>{{ f.kickoff|date:"D j M, H:i" }}</small></li>
           {% empty %}
           <li class="muted">No upcoming fixtures. <a href="{% url 'league:control_generate' %}">Draw the fixtures</a>.</li>
           {% endfor %}
@@ -94,6 +94,19 @@
           </li>
           {% empty %}
           <li class="muted">No clubs entered yet. Use "+ Enter a club" (pick the season and the club, then paste the PSNs).</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section class="card">
+        <header class="card-head"><h2>Cups</h2><a class="more" href="{% url 'admin:league_cup_add' %}?season={{ season.id }}">+ New cup</a></header>
+        <ul class="list-plain">
+          {% for c in cups %}
+          <li><span><span class="cup-tag">Cup</span>{{ c.name }}</span>
+            <span class="actions"><a class="btn btn-sm" href="{% url 'admin:league_cup_change' c.id %}">Add / edit games</a>
+            <a class="btn btn-sm" href="{% url 'league:cup' season.number c.id %}">View</a></span></li>
+          {% empty %}
+          <li class="muted">No cups yet. "+ New cup" creates one (e.g. Super Cup), and you add its games on the same page.</li>
           {% endfor %}
         </ul>
       </section>

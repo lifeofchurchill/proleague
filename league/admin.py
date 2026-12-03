@@ -17,6 +17,7 @@ from django.utils.html import format_html
 from .models import (
     POSITION_CODES,
     Club,
+    Cup,
     Fixture,
     ImportLog,
     IntegrityIssue,
@@ -149,12 +150,15 @@ def badge_html(club, size=28):
 @admin.register(Club)
 class ClubAdmin(admin.ModelAdmin):
     form = ClubForm
-    list_display = ("badge", "name", "short_name", "ea_club_id", "platform")
+    list_display = ("badge", "name", "short_name", "ea_club_id", "stadium", "platform")
     list_display_links = ("badge", "name")
-    search_fields = ("name", "short_name", "ea_club_id")  # needed for autocomplete boxes
+    search_fields = ("name", "short_name", "ea_club_id", "stadium")  # needed for autocomplete boxes
     list_filter = ("platform",)
     readonly_fields = ("current_logo",)
-    fields = ("name", "short_name", "ea_club_id", "platform", "current_logo", "crest_upload", "remove_logo", "color")
+    fields = (
+        "name", "short_name", "ea_club_id", "platform", "stadium",
+        "current_logo", "crest_upload", "remove_logo", "color",
+    )
 
     @admin.display(description="")
     def badge(self, obj):
@@ -175,6 +179,47 @@ class ClubAdmin(admin.ModelAdmin):
         upload = form.cleaned_data.get("crest_upload")
         if upload:
             save_crest(obj, upload)
+
+
+# ---------------------------------------------------------------------------
+# Cups (Super Cup, knockout cups...) - their games are added on the cup's page
+# ---------------------------------------------------------------------------
+class CupFixtureInline(admin.TabularInline):
+    """The cup's games, added and edited right on the cup page."""
+
+    model = Fixture
+    fk_name = "cup"
+    extra = 1
+    fields = ("stage", "kickoff", "home", "away", "status", "home_goals", "away_goals", "home_pens", "away_pens")
+    autocomplete_fields = ("home", "away")
+    show_change_link = True
+    verbose_name = "cup game"
+    verbose_name_plural = "cup games (results come in from EA like league games)"
+
+
+@admin.register(Cup)
+class CupAdmin(admin.ModelAdmin):
+    list_display = ("name", "season", "game_count", "order")
+    list_filter = ("season",)
+    inlines = [CupFixtureInline]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("season").annotate(_games=Count("fixtures"))
+
+    @admin.display(description="Games", ordering="_games")
+    def game_count(self, obj):
+        return obj._games
+
+    def save_formset(self, request, form, formset, change):
+        """New cup games belong to the cup's season automatically."""
+        games = formset.save(commit=False)
+        for game in games:
+            if isinstance(game, Fixture) and not game.season_id:
+                game.season = form.instance.season
+            game.save()
+        for game in formset.deleted_objects:
+            game.delete()
+        formset.save_m2m()
 
 
 # ---------------------------------------------------------------------------
@@ -307,8 +352,8 @@ class IntegrityIssueInline(admin.TabularInline):
 
 @admin.register(Fixture)
 class FixtureAdmin(admin.ModelAdmin):
-    list_display = ("kickoff", "round_number", "home", "score", "away", "status", "result_source", "open_issues", "tools")
-    list_filter = ("season", "status", "round_number")
+    list_display = ("kickoff", "competition", "home", "score", "away", "status", "result_source", "open_issues", "tools")
+    list_filter = ("season", "cup", "status", "round_number")
     search_fields = ("home__name", "away__name", "ea_match_id")
     date_hierarchy = "kickoff"
     autocomplete_fields = ("home", "away", "forfeited_by")
@@ -316,8 +361,11 @@ class FixtureAdmin(admin.ModelAdmin):
     inlines = [PlayerMatchStatInline, IntegrityIssueInline]
     actions = ["clear_results", "mark_postponed"]
     fieldsets = (
-        (None, {"fields": ("season", "round_number", "kickoff", "home", "away")}),
-        ("Result", {"fields": ("status", "home_goals", "away_goals", "forfeited_by", "stats_count", "notes")}),
+        (None, {"fields": ("season", "cup", "stage", "round_number", "kickoff", "home", "away")}),
+        (
+            "Result",
+            {"fields": ("status", "home_goals", "away_goals", "home_pens", "away_pens", "forfeited_by", "stats_count", "notes")},
+        ),
         ("Import details", {"fields": ("result_source", "ea_match_id", "imported_at", "updated_at"), "classes": ("collapse",)}),
     )
 
@@ -325,15 +373,20 @@ class FixtureAdmin(admin.ModelAdmin):
         return (
             super()
             .get_queryset(request)
-            .select_related("home", "away", "season")
+            .select_related("home", "away", "season", "cup")
             .annotate(_open=Count("integrity_issues", filter=Q(integrity_issues__status=IntegrityIssue.OPEN)))
         )
+
+    @admin.display(description="Competition")
+    def competition(self, obj):
+        return obj.competition_label
 
     @admin.display(description="Score")
     def score(self, obj):
         if obj.home_goals is None or obj.away_goals is None:
             return "vs"
-        return f"{obj.home_goals} – {obj.away_goals}"
+        pens = f" ({obj.home_pens}–{obj.away_pens} p)" if obj.has_pens else ""
+        return f"{obj.home_goals} – {obj.away_goals}{pens}"
 
     @admin.display(description="Issues", ordering="_open")
     def open_issues(self, obj):

@@ -20,3 +20,15 @@ class NewSeasonForm(forms.Form):
 class ManualScoreForm(forms.Form):
     home_goals = forms.IntegerField(min_value=0, max_value=99)
     away_goals = forms.IntegerField(min_value=0, max_value=99)
+    # Cup games only: shoot-out score when the game ends level
+    home_pens = forms.IntegerField(min_value=0, max_value=99, required=False)
+    away_pens = forms.IntegerField(min_value=0, max_value=99, required=False)
+
+    def clean(self):
+        cleaned = super().clean()
+        pens = (cleaned.get("home_pens"), cleaned.get("away_pens"))
+        if (pens[0] is None) != (pens[1] is None):
+            raise forms.ValidationError("Fill in both penalty scores, or leave both empty.")
+        if pens[0] is not None and cleaned.get("home_goals") != cleaned.get("away_goals"):
+            raise forms.ValidationError("Penalties only apply when the score is level.")
+        return cleaned

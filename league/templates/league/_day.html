@@ -1,0 +1,16 @@
+{% comment %}
+One match day split into its kick-off slots ("21:00 · Round 1", "21:30 · Round 2"),
+so a day with 18 games doesn't read as one long list. Expects `day` from views.group_days.
+{% endcomment %}
+{% for slot in day.slots %}
+<div class="slot{% if slot.is_cup %} slot-cup{% endif %}">
+  <div class="slot-head">
+    <span class="slot-time">{{ slot.time }}</span>
+    <span class="slot-label">{% if slot.is_cup %}<span class="cup-tag">Cup</span>{% endif %}{{ slot.label }}</span>
+    <span class="slot-count">{{ slot.fixtures|length }} game{{ slot.fixtures|length|pluralize }}</span>
+  </div>
+  <div class="fx-list">
+    {% for f in slot.fixtures %}{% include "league/_fixture.html" %}{% endfor %}
+  </div>
+</div>
+{% endfor %}

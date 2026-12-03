@@ -12,13 +12,13 @@ including one unregistered player so you can try the integrity tools.
 Only use this on your laptop's SQLite database, not on the live Neon database.
 """
 import random
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from league.models import Club, RegisteredPlayer, Season, SeasonTeam
+from league.models import Club, Cup, Fixture, RegisteredPlayer, Season, SeasonTeam
 from league.services.ea_parser import parse_match
 from league.services.fixtures import generate_fixtures
 from league.services.importer import apply_match
@@ -81,8 +81,8 @@ def fake_ea_match(match_id, played_at, home, away, home_psns, away_psns, ringer=
         "matchId": str(match_id),
         "timestamp": int(played_at.timestamp()),
         "clubs": {
-            home.ea_club_id: {"goals": str(home_goals), "details": {"name": home.name}},
-            away.ea_club_id: {"goals": str(away_goals), "details": {"name": away.name}},
+            home.ea_club_id: {"goals": str(home_goals), "details": {"name": home.name, "customKit": {"stadName": home.name[5:] + " Arena"}}},
+            away.ea_club_id: {"goals": str(away_goals), "details": {"name": away.name, "customKit": {"stadName": away.name[5:] + " Arena"}}},
         },
         "players": {home.ea_club_id: home_players, away.ea_club_id: away_players},
     }
@@ -140,6 +140,12 @@ class Command(BaseCommand):
             )
             apply_match(fixture, parse_match(raw), source="ea")
             played += 1
+
+        # A demo Super Cup final tomorrow night, to see how cups look
+        clubs = list(Club.objects.filter(name__startswith="Demo ").order_by("name")[:2])
+        super_cup = Cup.objects.create(season=season, name="Demo Super Cup")
+        kickoff = timezone.make_aware(datetime.combine(timezone.localdate() + timedelta(days=1), time(21, 0)))
+        Fixture.objects.create(season=season, cup=super_cup, stage="Final", kickoff=kickoff, home=clubs[0], away=clubs[1])
 
         self.stdout.write(self.style.SUCCESS(f"Demo season ready: {created} fixtures over {rounds} rounds, {played} played."))
         if make_current:

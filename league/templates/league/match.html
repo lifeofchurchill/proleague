@@ -4,15 +4,25 @@
 {% block content %}
 <section class="match-head">
   <div class="wrap">
+    <p class="match-comp">{% if fixture.cup_id %}<span class="cup-tag">Cup</span>{% endif %}{{ fixture.competition_label }}</p>
     <div class="scoreboard">
       <a class="side" href="{% url 'league:club' season.number fixture.home.id %}">{% include "league/_badge.html" with club=fixture.home big=True %}{{ fixture.home.name }}</a>
-      <div class="big">
-        {% if fixture.has_result %}{{ fixture.home_goals }}<i>–</i>{{ fixture.away_goals }}{% else %}{{ fixture.kickoff|date:"H:i" }}{% endif %}
+      <div>
+        <div class="big">
+          {% if fixture.has_result %}{{ fixture.home_goals }}<i>–</i>{{ fixture.away_goals }}{% else %}{{ fixture.kickoff|date:"H:i" }}{% endif %}
+        </div>
+        {% if fixture.has_pens %}<p class="pens-line">{{ fixture.home_pens }}–{{ fixture.away_pens }} on penalties</p>{% endif %}
       </div>
       <a class="side" href="{% url 'league:club' season.number fixture.away.id %}">{% include "league/_badge.html" with club=fixture.away big=True %}{{ fixture.away.name }}</a>
     </div>
     <div class="match-meta">
-      <span>{{ season.display_name }} · Round {{ fixture.round_number }} · {{ fixture.kickoff|date:"l j F, H:i" }} GMT</span>
+      <span>{{ season.display_name }} · {{ fixture.kickoff|date:"l j F, H:i" }} GMT</span>
+      {% if fixture.home.stadium %}
+      <span class="stadium">
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
+        {{ fixture.home.stadium }}
+      </span>
+      {% endif %}
       {% if fixture.status == "forfeit" %}<span class="tag tag-warn">Forfeit – {{ fixture.forfeited_by.name }} lose</span>{% endif %}
       {% if fixture.status == "postponed" %}<span class="tag">Postponed</span>{% endif %}
       {% if fixture.status == "void" %}<span class="tag">Cancelled</span>{% endif %}
@@ -25,16 +35,33 @@
 <div class="wrap">
   {% if fixture.notes %}<p class="note">{{ fixture.notes|linebreaksbr }}</p>{% endif %}
 
+  {% if team_stats %}
+  <section class="card section-gap">
+    <header class="card-head"><h2>Match stats</h2><small>From EA</small></header>
+    <div class="stat-rows">
+      <div class="stat-teams"><span>{{ fixture.home.name }}</span><span>{{ fixture.away.name }}</span></div>
+      {% for s in team_stats %}
+      <div class="stat-row">
+        <div class="stat-nums"><strong>{{ s.home }}</strong><span>{{ s.label }}</span><strong>{{ s.away }}</strong></div>
+        <div class="stat-bar" aria-hidden="true">
+          <span class="stat-home" style="width: {{ s.home_share }}%"></span><span class="stat-away" style="width: {{ s.away_share }}%"></span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
   {% if home_lines or away_lines %}
   <div class="grid-2 section">
     {% include "league/_lineup.html" with team=fixture.home lines=home_lines %}
     {% include "league/_lineup.html" with team=fixture.away lines=away_lines %}
   </div>
-  {% if fixture.status == "forfeit" %}<p class="muted" style="margin-bottom:40px">Player stats from this game don't count towards the season leaderboards.</p>{% endif %}
+  {% if fixture.status == "forfeit" %}<p class="muted" style="margin-bottom:40px">Player stats from this game don't count towards the leaderboards.</p>{% endif %}
   {% elif fixture.has_result %}
   <p class="empty section">No player stats for this game (result entered by the league admin).</p>
   {% else %}
-  <p class="empty section">Player ratings, goals and assists appear here after the game.</p>
+  <p class="empty section">Match stats, player ratings, goals and assists appear here after the game.</p>
   {% endif %}
 </div>
 {% endblock %}

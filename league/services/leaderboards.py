@@ -1,6 +1,7 @@
 """
 Season leaderboards: Golden Boot, Assist King, top average rating, MOTM,
-Golden Glove (clean sheets) and red cards.
+Golden Glove (clean sheets) and red cards. League games only; a cup's page
+uses the same code with cup=... for that cup's own numbers.
 
 Worked out live from PlayerMatchStat, so they update the moment a result is
 imported. Only matches that were actually played count (forfeits don't, and
@@ -12,15 +13,20 @@ from django.db.models.functions import Lower
 from ..models import Club, Fixture, PlayerMatchStat, RegisteredPlayer
 
 
-def player_rows(season):
-    """One dict per player (per club) with their season totals."""
+def player_rows(season, cup=None):
+    """
+    One dict per player (per club) with their totals.
+    cup=None -> league games only (the season leaderboards)
+    cup=<Cup> -> that cup's games only (the cup page)
+    """
+    stats = PlayerMatchStat.objects.filter(
+        fixture__season=season,
+        fixture__status=Fixture.PLAYED,
+        fixture__stats_count=True,
+    )
+    stats = stats.filter(fixture__cup=cup) if cup is not None else stats.filter(fixture__cup__isnull=True)
     rows = list(
-        PlayerMatchStat.objects.filter(
-            fixture__season=season,
-            fixture__status=Fixture.PLAYED,
-            fixture__stats_count=True,
-        )
-        .annotate(key=Lower("player_name"))  # group "Striker99" and "striker99" together
+        stats.annotate(key=Lower("player_name"))  # group "Striker99" and "striker99" together
         .values("club_id", "key")
         .annotate(
             name=Max("player_name"),

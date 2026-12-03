@@ -12,8 +12,9 @@ Clean match shape:
 {
     "match_id": "123456789",
     "timestamp": 1764968400,                  # unix seconds (UTC)
-    "clubs": {"111": {"goals": 2, "name": "Kenkey Boys"}, "222": {...}},
+    "clubs": {"111": {"goals": 2, "name": "Kenkey Boys", "stadium": "Kenkey Arena"}, "222": {...}},
     "players": {"111": [ {player dict}, ... ], "222": [...]},
+    "raw": {...EA's original match, untouched...},
 }
 """
 
@@ -63,9 +64,12 @@ def parse_match(raw):
         club = club or {}
         details = club.get("details") or {}
         goals = club.get("goals", club.get("score"))
+        kit = details.get("customKit") or {}
         clubs[str(club_id)] = {
             "goals": to_int(goals),
             "name": str(details.get("name") or ""),
+            # The club's stadium as set in game (EA keeps it with the kit settings)
+            "stadium": str(kit.get("stadName") or details.get("stadName") or "").strip(),
         }
 
     players = {}
@@ -78,6 +82,7 @@ def parse_match(raw):
         "timestamp": to_int(raw.get("timestamp")),
         "clubs": clubs,
         "players": players,
+        "raw": raw,  # kept whole so nothing EA sends is ever lost
     }
 
 

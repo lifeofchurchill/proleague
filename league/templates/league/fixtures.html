@@ -9,12 +9,21 @@
   </div>
 
   <form class="filters" method="get">
-    <select class="input" name="club" onchange="this.form.submit()" style="max-width: 280px">
+    <select class="input" name="club" onchange="this.form.submit()" style="max-width: 260px" aria-label="Club">
       <option value="">All clubs</option>
       {% for c in clubs %}
       <option value="{{ c.id }}"{% if selected_club and selected_club.id == c.id %} selected{% endif %}>{{ c.name }}</option>
       {% endfor %}
     </select>
+    {% if cups %}
+    <select class="input" name="comp" onchange="this.form.submit()" style="max-width: 220px" aria-label="Competition">
+      <option value="">League &amp; cups</option>
+      <option value="league"{% if comp == "league" %} selected{% endif %}>League only</option>
+      {% for c in cups %}
+      <option value="{{ c.id }}"{% if comp == c.id|stringformat:"s" %} selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+    {% endif %}
     <noscript><button class="btn btn-sm" type="submit">Filter</button></noscript>
     {% if next_index is not None %}<a class="btn btn-sm" href="#next">Jump to next match day ↓</a>{% endif %}
   </form>
@@ -24,12 +33,9 @@
     <section class="card" {% if forloop.counter0 == next_index %}id="next"{% endif %}>
       <header class="day-head{% if forloop.counter0 == next_index %} next{% endif %}">
         <h3>{{ day.date|date:"l j F" }}</h3>
-        {% regroup day.fixtures by round_number as rounds %}
-        <small>Round{{ rounds|length|pluralize }} {% for r in rounds %}{{ r.grouper }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>
+        <small>{{ day.count }} game{{ day.count|pluralize }}</small>
       </header>
-      <div class="fx-list">
-        {% for f in day.fixtures %}{% include "league/_fixture.html" %}{% endfor %}
-      </div>
+      {% include "league/_day.html" %}
     </section>
     {% empty %}
     <section class="card"><p class="empty">No fixtures yet. They appear here as soon as the draw is made.</p></section>

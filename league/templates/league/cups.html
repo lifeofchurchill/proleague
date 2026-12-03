@@ -1,0 +1,31 @@
+{% extends "league/base.html" %}
+{% block title %}Cups · {{ season.display_name }} · {{ league_name }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <h1>Cups</h1>
+    <p>{{ season.display_name }} · Cup games don't count towards the league table or league stats.</p>
+  </div>
+  <div class="grid-2 section">
+    {% for c in cups %}
+    <a class="card season-card cup-card" href="{% url 'league:cup' season.number c.cup.id %}">
+      <div class="top">
+        <h2>{{ c.cup.name }}</h2>
+        {% if c.winner %}<span class="tag tag-good">Decided</span>{% elif c.next %}<span class="tag">Upcoming</span>{% endif %}
+      </div>
+      {% if c.winner %}
+      <div class="champ">{% include "league/_badge.html" with club=c.winner %}<span>Winner: {{ c.winner.name }}</span></div>
+      {% elif c.next %}
+      <div class="champ"><span>Next: {{ c.next.home.name }} vs {{ c.next.away.name }}</span></div>
+      <small>{{ c.next.kickoff|date:"l j F, H:i" }} GMT{% if c.next.stage %} · {{ c.next.stage }}{% endif %}</small>
+      {% else %}
+      <small>No games added yet.</small>
+      {% endif %}
+    </a>
+    {% empty %}
+    <section class="card"><p class="empty">No cups this season.</p></section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

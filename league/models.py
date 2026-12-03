@@ -6,11 +6,15 @@ How the pieces fit (real-world picture):
   ClubCrest       -> the club's uploaded logo (stored in the database).
   Season          -> Season 7, Season 8... Old seasons are never deleted, so
                      their table, fixtures and stats stay viewable forever.
+  Cup             -> a cup competition inside a season (Super Cup, a knockout
+                     cup...). Its games are fixtures with `cup` set, and they
+                     never count towards the league table or league stats.
   SeasonTeam      -> "this club is taking part in this season" + its team sheet.
   RegisteredPlayer-> one PSN on a club's team sheet for one season.
   Fixture         -> one scheduled match (and its result once played).
   PlayerMatchStat -> one player's numbers in one match (from EA).
   IntegrityIssue  -> a player EA says played, who is NOT on that club's team sheet.
+  MatchRawData    -> EA's full data for each imported match (kept for later stats).
   ImportLog       -> a record of every EA import run (handy on match night).
 
 The league table and the leaderboards are NOT stored. They are calculated from
@@ -125,6 +129,41 @@ class Season(models.Model):
         return cls.objects.filter(is_current=True).first() or cls.objects.first()
 
 
+class Cup(models.Model):
+    """
+    A cup competition inside a season: Super Cup, a knockout cup, ...
+
+    Its games are ordinary fixtures with `cup` set, so imports, integrity checks
+    and forfeits work exactly like league games. They are kept out of the league
+    table and the league leaderboards; each cup gets its own page instead.
+    """
+
+    season = models.ForeignKey(Season, on_delete=models.CASCADE, related_name="cups")
+    name = models.CharField(max_length=60, help_text="e.g. Super Cup")
+    order = models.PositiveSmallIntegerField(default=0, help_text="Position in the menu (lowest first).")
+
+    class Meta:
+        ordering = ["order", "id"]
+        constraints = [models.UniqueConstraint(fields=["season", "name"], name="unique_cup_name_per_season")]
+
+    def __str__(self):
+        return f"{self.name} ({self.season})"
+
+    def get_absolute_url(self):
+        return reverse("league:cup", args=[self.season.number, self.pk])
+
+    def final(self):
+        """The cup's final: the fixture whose stage is 'Final' (None if not set up yet)."""
+        return self.fixtures.filter(stage__iexact="final").select_related("home", "away").first()
+
+    def winner(self):
+        """The club that won the final, or None while it's undecided."""
+        final = self.final()
+        if final is None or final.winner_id is None:
+            return None
+        return final.home if final.winner_id == final.home_id else final.away
+
+
 class Club(models.Model):
     name = models.CharField(max_length=80, unique=True)
     short_name = models.CharField(max_length=12, blank=True, help_text="Optional short name/initials for the badge.")
@@ -136,6 +175,11 @@ class Club(models.Model):
         "Find it in the Control room > Find EA club ID.",
     )
     platform = models.CharField(max_length=20, choices=PLATFORM_CHOICES, default="common-gen5")
+    stadium = models.CharField(
+        max_length=80,
+        blank=True,
+        help_text="Home stadium. Filled in from EA automatically (import or sync_stadiums); type here to override.",
+    )
     color = models.CharField(
         max_length=7, default="#1f6feb", validators=[hex_colour], help_text="Badge colour (hex), used when there's no logo."
     )
@@ -275,6 +319,12 @@ class Fixture(models.Model):
     ]
 
     season = models.ForeignKey(Season, on_delete=models.CASCADE, related_name="fixtures")
+    # Empty = a league game. Set = a cup game (kept out of the league table).
+    cup = models.ForeignKey(
+        Cup, on_delete=models.CASCADE, null=True, blank=True, related_name="fixtures",
+        help_text="Leave empty for a league game.",
+    )
+    stage = models.CharField(max_length=40, blank=True, help_text="Cup games only, e.g. Final, Semi-final.")
     round_number = models.PositiveSmallIntegerField(default=1)
     kickoff = models.DateTimeField()
     home = models.ForeignKey(Club, on_delete=models.PROTECT, related_name="home_fixtures")
@@ -283,6 +333,11 @@ class Fixture(models.Model):
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=SCHEDULED)
     home_goals = models.PositiveSmallIntegerField(null=True, blank=True)
     away_goals = models.PositiveSmallIntegerField(null=True, blank=True)
+    # Penalty shoot-out, for a cup game that is level after full time
+    home_pens = models.PositiveSmallIntegerField(
+        "home penalties", null=True, blank=True, help_text="Cup game level at full time: shoot-out score."
+    )
+    away_pens = models.PositiveSmallIntegerField("away penalties", null=True, blank=True)
     forfeited_by = models.ForeignKey(
         Club,
         on_delete=models.SET_NULL,
@@ -320,19 +375,40 @@ class Fixture(models.Model):
         return self.status in self.RESULT_STATUSES and self.home_goals is not None and self.away_goals is not None
 
     @property
+    def has_pens(self):
+        """Level after full time and decided on penalties."""
+        return (
+            self.has_result
+            and self.home_goals == self.away_goals
+            and self.home_pens is not None
+            and self.away_pens is not None
+        )
+
+    @property
     def winner_id(self):
-        if not self.has_result or self.home_goals == self.away_goals:
+        if not self.has_result:
             return None
-        return self.home_id if self.home_goals > self.away_goals else self.away_id
+        if self.home_goals != self.away_goals:
+            return self.home_id if self.home_goals > self.away_goals else self.away_id
+        if self.has_pens and self.home_pens != self.away_pens:
+            return self.home_id if self.home_pens > self.away_pens else self.away_id
+        return None
+
+    @property
+    def competition_label(self):
+        """'Round 3' for a league game, 'Super Cup · Final' for a cup game."""
+        if self.cup_id:
+            return f"{self.cup.name} · {self.stage}" if self.stage else self.cup.name
+        return f"Round {self.round_number}"
 
     def result_for(self, club_id):
-        """'W', 'D' or 'L' from one club's point of view ('' if not played)."""
+        """'W', 'D' or 'L' from one club's point of view ('' if not played). Shoot-outs count."""
         if not self.has_result:
             return ""
-        mine, theirs = (self.home_goals, self.away_goals) if club_id == self.home_id else (self.away_goals, self.home_goals)
-        if mine > theirs:
-            return "W"
-        return "D" if mine == theirs else "L"
+        winner = self.winner_id
+        if winner is None:
+            return "D"
+        return "W" if winner == club_id else "L"
 
     def clean(self):
         errors = {}
@@ -342,6 +418,12 @@ class Fixture(models.Model):
             errors["home_goals"] = "Enter both scores for a played match."
         if self.status == self.FORFEIT and self.forfeited_by_id not in (self.home_id, self.away_id):
             errors["forfeited_by"] = "Pick the club that forfeits (must be the home or away club)."
+        if self.cup_id and self.season_id and self.cup.season_id != self.season_id:
+            errors["cup"] = "That cup belongs to a different season."
+        if (self.home_pens is not None or self.away_pens is not None) and (
+            self.home_goals is None or self.home_goals != self.away_goals
+        ):
+            errors["home_pens"] = "Penalties only apply when the score is level after full time."
         if errors:
             raise ValidationError(errors)
 
@@ -353,7 +435,33 @@ class Fixture(models.Model):
                 self.home_goals, self.away_goals = 0, goals
             else:
                 self.home_goals, self.away_goals = goals, 0
+        # Penalties only make sense for a finished game that is level
+        level = self.status in self.RESULT_STATUSES and self.home_goals is not None and self.home_goals == self.away_goals
+        if not level:
+            self.home_pens = self.away_pens = None
         super().save(*args, **kwargs)
+
+
+class MatchRawData(models.Model):
+    """
+    EA's complete data for an imported match, exactly as EA sent it.
+
+    EA only keeps a club's last 10 matches, so this is our permanent copy: when
+    more of EA's coded stats (shots on target, xG...) get decoded, old matches
+    can show them too. Kept in its own table so fixture lists never load it.
+    """
+
+    fixture = models.OneToOneField(Fixture, on_delete=models.CASCADE, related_name="raw")
+    ea_match_id = models.CharField(max_length=30, blank=True)
+    data = models.JSONField()
+    saved_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "raw EA match data"
+        verbose_name_plural = "raw EA match data"
+
+    def __str__(self):
+        return f"EA data for {self.fixture}"
 
 
 class PlayerMatchStat(models.Model):

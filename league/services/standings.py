@@ -16,6 +16,7 @@ def season_table(season):
 
     results = list(
         season.fixtures.filter(
+            cup__isnull=True,  # league games only: cup games never touch the table
             status__in=Fixture.RESULT_STATUSES,
             home_goals__isnull=False,
             away_goals__isnull=False,

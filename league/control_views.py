@@ -65,7 +65,7 @@ def dashboard(request):
     context = {"season": season, "logs": ImportLog.objects.all()[:6], "new_season_form": NewSeasonForm()}
     if season:
         now = timezone.now()
-        fixtures = season.fixtures.select_related("home", "away")
+        fixtures = season.fixtures.select_related("home", "away", "cup")
         context.update(
             {
                 "awaiting": fixtures.filter(status=Fixture.SCHEDULED, kickoff__lte=now).order_by("kickoff", "id"),
@@ -77,6 +77,7 @@ def dashboard(request):
                 "player_count": RegisteredPlayer.objects.filter(entry__season=season).count(),
                 "fixture_count": fixtures.count(),
                 "played_count": fixtures.filter(status__in=Fixture.RESULT_STATUSES).count(),
+                "cups": list(season.cups.all()),
             }
         )
     return render(request, "league/control/dashboard.html", context)
@@ -116,9 +117,10 @@ def generate(request):
         {
             "season": season,
             "form": form,
-            "existing": season.fixtures.count(),
+            # League games only: the draw never touches cup games
+            "existing": season.fixtures.filter(cup__isnull=True).count(),
             "club_count": season.entries.count(),
-            "has_results": season.fixtures.filter(status__in=Fixture.RESULT_STATUSES).exists(),
+            "has_results": season.fixtures.filter(cup__isnull=True, status__in=Fixture.RESULT_STATUSES).exists(),
         },
     )
 
@@ -164,10 +166,15 @@ def _report(request, fixture, issues):
 
 @staff_member_required
 def fixture_tools(request, pk):
-    fixture = get_object_or_404(Fixture.objects.select_related("home", "away", "season", "forfeited_by"), pk=pk)
+    fixture = get_object_or_404(Fixture.objects.select_related("home", "away", "season", "forfeited_by", "cup"), pk=pk)
     candidates, candidate_mode, pasted = None, "", ""
     score_form = ManualScoreForm(
-        initial={"home_goals": fixture.home_goals or 0, "away_goals": fixture.away_goals or 0}
+        initial={
+            "home_goals": fixture.home_goals or 0,
+            "away_goals": fixture.away_goals or 0,
+            "home_pens": fixture.home_pens,
+            "away_pens": fixture.away_pens,
+        }
     )
 
     if request.method == "POST":
@@ -211,8 +218,9 @@ def fixture_tools(request, pk):
             elif action == "manual":
                 score_form = ManualScoreForm(request.POST)
                 if score_form.is_valid():
+                    data = score_form.cleaned_data
                     importer.set_manual_score(
-                        fixture, score_form.cleaned_data["home_goals"], score_form.cleaned_data["away_goals"]
+                        fixture, data["home_goals"], data["away_goals"], data.get("home_pens"), data.get("away_pens")
                     )
                     messages.success(request, "Score saved.")
                     return redirect("league:control_fixture", pk=fixture.pk)

@@ -9,6 +9,7 @@
     <div>
       <p class="eyebrow">{{ season.display_name }}</p>
       <h1>{{ club.name }}</h1>
+      {% if club.stadium %}<p class="club-stadium"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>{{ club.stadium }}</p>{% endif %}
       {% if row %}
       <div class="facts">
         <span><b>{{ row.position|ordinal }}</b> in the table</span>
@@ -56,6 +57,7 @@
       <li>
         <a href="{% url 'league:match' f.pk %}" style="display:flex; gap:10px; align-items:center; flex:1; min-width:0">
           <small style="width:78px">{{ f.kickoff|date:"D j M" }}</small>
+          {% if f.cup_id %}<span class="cup-tag" title="{{ f.competition_label }}">Cup</span>{% endif %}
           {% if f.home_id == club.id %}
             <span class="tag">H</span> {% include "league/_badge.html" with club=f.away %} <span>{{ f.away.name }}</span>
           {% else %}
@@ -63,7 +65,7 @@
           {% endif %}
         </a>
         {% if f.has_result %}
-          <span class="result-{{ f.outcome }}">{{ f.outcome }} {{ f.home_goals }}–{{ f.away_goals }}</span>
+          <span class="result-{{ f.outcome }}">{{ f.outcome }} {{ f.home_goals }}–{{ f.away_goals }}{% if f.has_pens %} <small>({{ f.home_pens }}–{{ f.away_pens }} p)</small>{% endif %}</span>
         {% elif f.status == "postponed" %}<span class="tag">Postponed</span>
         {% else %}<small>{{ f.kickoff|date:"H:i" }}</small>{% endif %}
       </li>

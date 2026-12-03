@@ -24,9 +24,11 @@ def generate_fixtures(season, start_date=None, shuffle=True, replace=False):
     replace=True  -> delete the fixtures already drawn first
                      (only allowed while no result has been entered)
     """
-    if season.fixtures.filter(status__in=Fixture.RESULT_STATUSES).exists():
-        raise FixtureError("Results are already in for this season, so the fixtures can't be redrawn.")
-    if season.fixtures.exists() and not replace:
+    # Only league fixtures are drawn here; cup games are added by hand and never touched
+    league = season.fixtures.filter(cup__isnull=True)
+    if league.filter(status__in=Fixture.RESULT_STATUSES).exists():
+        raise FixtureError("League results are already in for this season, so the fixtures can't be redrawn.")
+    if league.exists() and not replace:
         raise FixtureError("Fixtures are already drawn. Tick 'Replace' to redraw them.")
 
     club_ids = list(season.entries.values_list("club_id", flat=True))
@@ -44,7 +46,7 @@ def generate_fixtures(season, start_date=None, shuffle=True, replace=False):
     except ValueError as exc:
         raise FixtureError(f"Check the season's match days / kick-off times: {exc}")
 
-    season.fixtures.all().delete()
+    league.delete()
 
     new_fixtures = []
     for round_number, (pairs, slot) in enumerate(zip(rounds, slots), start=1):

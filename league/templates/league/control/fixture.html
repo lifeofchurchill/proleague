@@ -7,9 +7,9 @@
   <div class="page-head">
     <h1 style="font-size: clamp(28px, 5vw, 44px)">{{ fixture.home.name }} vs {{ fixture.away.name }}</h1>
     <p>
-      Round {{ fixture.round_number }} · {{ fixture.kickoff|date:"l j F, H:i" }} GMT ·
+      {% if fixture.cup_id %}<span class="cup-tag">Cup</span>{% endif %}{{ fixture.competition_label }} · {{ fixture.kickoff|date:"l j F, H:i" }} GMT ·
       <strong>{{ fixture.get_status_display }}</strong>
-      {% if fixture.has_result %} · {{ fixture.home_goals }}–{{ fixture.away_goals }}{% endif %}
+      {% if fixture.has_result %} · {{ fixture.home_goals }}–{{ fixture.away_goals }}{% if fixture.has_pens %} ({{ fixture.home_pens }}–{{ fixture.away_pens }} pens){% endif %}{% endif %}
       {% if fixture.result_source %} · source: {{ fixture.get_result_source_display }}{% endif %}
       {% if fixture.ea_match_id %} · EA match {{ fixture.ea_match_id }}{% endif %}
       · <a href="{% url 'league:match' fixture.pk %}">Public page</a>
@@ -80,7 +80,7 @@
       </section>
 
       <section class="card">
-        <header class="card-head"><h2>3 · Type the score</h2></header>
+        <header class="card-head"><h2>3 · Type the score{% if fixture.cup_id %} / penalties{% endif %}</h2></header>
         <div class="card-body">
           <form method="post">{% csrf_token %}
             <input type="hidden" name="action" value="manual">
@@ -91,6 +91,12 @@
               {{ score_form.away_goals }}
               <span>{{ fixture.away.name }}</span>
             </div>
+            {% if fixture.cup_id %}
+            <p class="helptext" style="margin: 12px 0 6px">Level after full time? Penalty shoot-out score:</p>
+            <div class="score-inputs">
+              <span>Pens</span>{{ score_form.home_pens }}<span>–</span>{{ score_form.away_pens }}
+            </div>
+            {% endif %}
             {{ score_form.non_field_errors }}{{ score_form.home_goals.errors }}{{ score_form.away_goals.errors }}
             <p><button class="btn" type="submit">Save score</button></p>
           </form>

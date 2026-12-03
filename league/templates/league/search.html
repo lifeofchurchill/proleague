@@ -1,0 +1,72 @@
+{% extends "league/base.html" %}
+{% block title %}Search{% if q %} · {{ q }}{% endif %} · {{ league_name }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <h1>Search</h1>
+    <p>Teams, stadiums, cups and this season's registered players.</p>
+  </div>
+
+  <form class="filters" method="get" role="search">
+    <label for="search-page-q" hidden>Search</label>
+    <input class="input" id="search-page-q" type="search" name="q" value="{{ q }}" placeholder="e.g. Kenkey, Super Cup, Delaq29" style="max-width: 420px" autofocus>
+    <button class="btn btn-primary" type="submit">Search</button>
+  </form>
+
+  {% if not searched %}
+    <p class="muted section">Type at least 2 letters.</p>
+  {% else %}
+  <div class="grid-2 section">
+    <section class="card">
+      <header class="card-head"><h2>Teams</h2><small>{{ clubs|length }}</small></header>
+      <ul class="list-plain">
+        {% for r in clubs %}
+        <li>
+          {% if r.season %}
+          <a href="{% url 'league:club' r.season.number r.club.id %}" style="display:flex; gap:10px; align-items:center">
+            {% include "league/_badge.html" with club=r.club %}
+            <span><strong>{{ r.club.name }}</strong>{% if r.club.stadium %}<br><small>{{ r.club.stadium }}</small>{% endif %}</span>
+          </a>
+          {% else %}
+          <span style="display:flex; gap:10px; align-items:center">{% include "league/_badge.html" with club=r.club %}<strong>{{ r.club.name }}</strong></span>
+          {% endif %}
+        </li>
+        {% empty %}
+        <li class="muted">No team matches "{{ q }}".</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <div class="stack">
+      <section class="card">
+        <header class="card-head"><h2>Cups</h2><small>{{ cups_found|length }}</small></header>
+        <ul class="list-plain">
+          {% for c in cups_found %}
+          <li><a href="{% url 'league:cup' c.season.number c.id %}"><strong>{{ c.name }}</strong></a><small>{{ c.season.display_name }}</small></li>
+          {% empty %}
+          <li class="muted">No cup matches "{{ q }}".</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section class="card">
+        <header class="card-head"><h2>Players</h2><small>{{ players|length }}</small></header>
+        <ul class="list-plain">
+          {% for p in players %}
+          <li>
+            <a href="{% url 'league:club' p.entry.season.number p.entry.club.id %}" style="display:flex; gap:10px; align-items:center">
+              {% include "league/_badge.html" with club=p.entry.club %}
+              <span><strong>{{ p.name }}</strong>{% if p.display_name %} <small>({{ p.psn }})</small>{% endif %}<br><small>{{ p.entry.club.name }}</small></span>
+            </a>
+          </li>
+          {% empty %}
+          <li class="muted">No registered player matches "{{ q }}".</li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
