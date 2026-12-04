@@ -19,3 +19,14 @@ def signed(value):
     except (TypeError, ValueError):
         return value
     return f"+{number}" if number > 0 else str(number)
+
+
+@register.simple_tag
+def club_honours(club):
+    """
+    {% club_honours club as honours %} -> the club's trophies (league titles, cup wins).
+    A template tag so any page showing a club can list its honours.
+    """
+    from ..services.honours import club_honours as build_honours  # imported here to avoid a circular import
+
+    return build_honours(club)

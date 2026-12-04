@@ -1,6 +1,6 @@
 /* =========================================================================
-   League branding (logo in the top bar) and club logos.
-   Kept in its own file so logos can be restyled without touching style.css.
+   League branding (logo in the top bar), club logos and club honours.
+   Kept in its own file so these can be restyled without touching style.css.
    ========================================================================= */
 
 /* The league logo next to the league name */
@@ -24,3 +24,18 @@ img.badge-logo {
   box-shadow: none;
   object-fit: contain;
 }
+
+/* Club honours (trophies) in the club page header */
+.honours { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.honours-title { width: 100%; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #f2c94c; }
+.honour {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 8px 14px 8px 10px; border-radius: 12px;
+  background: rgba(242, 201, 76, .10); border: 1px solid rgba(242, 201, 76, .45); color: #fff;
+}
+.honour svg { color: #f2c94c; flex: none; }
+.honour span { display: grid; line-height: 1.15; }
+.honour strong { font-size: 15px; }
+.honour small { color: #d8cfa8; font-size: 12px; }
+.honour:hover { border-color: #f2c94c; background: rgba(242, 201, 76, .18); }
+.honour-league { background: rgba(242, 201, 76, .22); }

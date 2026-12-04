@@ -1,8 +1,9 @@
 {% extends "league/base.html" %}
-{% load humanize %}
+{% load humanize league_extras %}
 {% block title %}{{ club.name }} · {{ season.display_name }} · {{ league_name }}{% endblock %}
 
 {% block content %}
+{% club_honours club as honours %}
 <section class="club-head">
   <div class="wrap">
     {% include "league/_badge.html" with club=club big=True %}
@@ -16,6 +17,17 @@
         <span><b>{{ row.points }}</b> pts</span>
         <span><b>{{ row.won }}</b>W <b>{{ row.drawn }}</b>D <b>{{ row.lost }}</b>L</span>
         <span><b>{{ row.gf }}</b> scored · <b>{{ row.ga }}</b> conceded</span>
+      </div>
+      {% endif %}
+      {% if honours %}
+      <div class="honours" aria-label="Honours">
+        <span class="honours-title">Honours · {{ honours|length }}</span>
+        {% for h in honours %}
+        <a class="honour{% if h.kind == 'league' %} honour-league{% endif %}" href="{{ h.url }}">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"></path><path d="M17 5h3v2a3 3 0 0 1-3 3"></path><path d="M7 5H4v2a3 3 0 0 0 3 3"></path></svg>
+          <span><strong>{{ h.title }}</strong><small>{{ h.season.display_name }}</small></span>
+        </a>
+        {% endfor %}
       </div>
       {% endif %}
       {% if entry.points_deduction %}<p class="note">{{ entry.points_deduction }} point(s) deducted{% if entry.deduction_reason %}: {{ entry.deduction_reason }}{% endif %}</p>{% endif %}
